@@ -29,6 +29,7 @@ button:active{transform:scale(.95)}
 button:disabled{opacity:.35;cursor:default;transform:none}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:2.5px solid #fff;outline-offset:2px}
+#ask:not(.keys) :focus-visible{outline:none}
 [hidden]{display:none!important}
 
 .glass{background:linear-gradient(170deg,#ffffff30,#ffffff14 45%,#ffffff1f);-webkit-backdrop-filter:blur(26px) saturate(185%);backdrop-filter:blur(26px) saturate(185%);box-shadow:inset 0 1px .5px -.2px #ffffff8c,inset 0 0 0 .6px #ffffff33,inset 0 -1px 1px -.5px #ffffff40,0 12px 36px #00000059}
@@ -41,12 +42,15 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 
 header{grid-area:head;display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px 18px;z-index:4}
 h1{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0}
+#wipe{margin:0 10px 0 auto;padding:0 14px 0 11px;font-size:14px;font-weight:500;gap:5px}#wipe svg{width:20px;height:20px}
+.btn.sure{background:linear-gradient(180deg,#ff5d52,#e0342a);color:#fff}
 
 #view{grid-area:view;position:relative;display:grid;place-items:center;touch-action:none;overflow:hidden}
 #frame{position:relative}
 #stage{position:absolute;inset:0;background:#000;overflow:hidden;border-radius:14px;box-shadow:0 3px 12px #0007}
 #stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;visibility:hidden;pointer-events:none}
 #stage video.on{visibility:visible}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .over{position:absolute;cursor:move;touch-action:none}
 .over.image{z-index:1}.over.image canvas{display:block;width:100%;pointer-events:none}
 .over.text{z-index:2;transform:translate(-50%,-50%);width:max-content;max-width:94%;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 .04em .14em #000a;padding:.08em .2em;letter-spacing:0}
@@ -87,13 +91,13 @@ h1{font-size:20px;font-weight:700;letter-spacing:-.02em;margin:0}
 #head{position:absolute;top:6px;bottom:6px;left:50%;width:3px;margin-left:-1.5px;border-radius:2px;background:#fff;box-shadow:0 0 0 .5px #0006,0 0 12px #0009;pointer-events:none;z-index:6}
 .clip{position:absolute;border-radius:10px;cursor:pointer}
 .clip:not(.video){cursor:grab}
-.clip.video{background:#ffffff26}.clip.audio{background:linear-gradient(180deg,#2bbf7e,#168a63)}.clip.text{background:linear-gradient(180deg,#ff9f3f,#e0701a)}.clip.image{background:linear-gradient(180deg,#4aa3ff,#1c6fe0)}
+.clip.video{background:#ffffff26}.clip.audio{background:linear-gradient(180deg,#2bbf7e,#168a63)}.clip.text{background:linear-gradient(180deg,#ff9f3f,#e0701a)}.clip.image{background:linear-gradient(180deg,#4aa3ff,#1c6fe0)}.clip.fx{background:linear-gradient(180deg,#b66bff,#7a35d9)}
 .settle .clip{transition:left .2s var(--ease),width .2s var(--ease)}
 .clip .in{position:absolute;inset:0;overflow:clip;border-radius:inherit;box-shadow:inset 0 .5px 0 #ffffff66}
 .clip canvas{position:absolute;top:0;display:block}
 .clip.image canvas{opacity:.55}
 .name{position:sticky;left:6px;display:inline-block;margin:5px 6px 0;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;line-height:19px;padding:0 7px;border-radius:7px;background:#00000080;color:#fff;vertical-align:top}
-.clip.text .name{background:none;padding:0 2px;font-size:13px}
+.clip:is(.text,.fx) .name{background:none;padding:0 2px;font-size:13px}
 .clip.sel{z-index:3;border-radius:0;box-shadow:0 -3px 0 var(--yellow),0 3px 0 var(--yellow)}
 .clip.sel .in{border-radius:4px}
 .h{position:absolute;top:-3px;bottom:-3px;width:17px;background:var(--yellow);color:#1c1c1e;cursor:ew-resize;touch-action:none;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:4}
@@ -151,6 +155,10 @@ textarea:focus{box-shadow:0 0 0 2.5px var(--blue)}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .fonts button{min-height:50px;font-size:18px;border-radius:16px;background:#7878803d;overflow:hidden;letter-spacing:0;padding:0 8px}
 .fonts button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 .6px .5px #ffffff80}
+.fxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:12px 8px}
+.fxs button{flex-direction:column;justify-content:flex-start;gap:5px;font-size:11px;line-height:1.15;font-weight:500;white-space:normal;color:var(--soft)}
+.fxs canvas{width:100%;aspect-ratio:4/3;border-radius:12px;background:#ffffff1a}
+.fxs button[aria-pressed=true]{color:var(--ink);font-weight:600}.fxs button[aria-pressed=true] canvas{box-shadow:0 0 0 2.5px var(--yellow)}
 .colors{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 2px 4px}
 .colors button,.colors input{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff59}
 .colors button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ffffff59,0 0 0 3px #17181d,0 0 0 5.5px #fff}
@@ -193,7 +201,7 @@ progress::-moz-progress-bar{background:var(--blue)}
 @media(min-width:760px) and (orientation:landscape){
   body{grid-template:"head head" auto "view panel" minmax(0,1fr) "bar bar" auto "time time" 244px/minmax(0,1fr) auto}
   header{padding:12px 18px 8px 22px;min-height:78px}
-  #tools{position:absolute;top:10px;left:50%;transform:translateX(-50%);margin:0;width:auto}
+  #tools{grid-area:1/1/2/-1;position:absolute;top:10px;left:50%;transform:translateX(-50%);margin:0;width:auto}
   #tools button{padding:6px 14px}
   #acts{display:none}
   #panel{grid-area:panel;position:relative;inset:auto;width:330px;max-height:none;margin:4px 16px 4px 0;animation:none}
@@ -202,13 +210,15 @@ progress::-moz-progress-bar{background:var(--blue)}
   .wide{display:block}
   .btn.wide{display:inline-flex}
 }
+@media(min-width:760px) and (max-width:1010px) and (orientation:landscape){#wipe{width:44px;padding:0}#wipe span{display:none}#tools button{padding:6px}}
 /* iPhone acostado */
 @media(orientation:landscape) and (max-height:500px){
   body{grid-template:"tools view panel" minmax(0,1fr) "bar bar bar" auto "time time time" 116px/auto minmax(0,1fr) auto}
   header{display:contents}h1{display:none}
   #export{grid-area:bar;justify-self:end;margin-right:14px;min-height:38px;z-index:4}
+  #wipe{grid-area:bar;justify-self:end;align-self:center;margin-right:122px;min-height:38px;width:38px;padding:0;z-index:4}#wipe span{display:none}
   #zoom{display:none}#bar{padding:2px 14px}#play{width:42px;height:42px}
-  #tools{position:static;transform:none;display:grid;grid-template-columns:1fr 1fr;width:auto;margin:8px 0 4px 12px;border-radius:26px}
+  #tools{grid-area:tools;position:static;transform:none;display:grid;grid-template-columns:1fr 1fr;width:auto;margin:8px 0 4px 12px;border-radius:26px}
   #tools button{min-height:0;min-width:48px;padding:0;font-size:0;gap:0}
   .pace label{min-width:112px}
   #acts{display:none}
@@ -234,6 +244,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
 <canvas id="glow" width="48" height="48" aria-hidden="true"></canvas>
 <header>
   <h1>Editor</h1>
+  <button id="wipe" class="btn soft" aria-label="Borrar todo" title="Borrar todo" hidden><svg viewBox="0 0 24 24"><path d="M4 6.500h16M9.500 6.500V4.200h5v2.300M6 6.500l.9 12a1.500 1.500 0 0 0 1.500 1.400h7.200a1.500 1.500 0 0 0 1.500-1.400l.9-12M10 10.500v5.500M14 10.500v5.500"/></svg><span>Borrar todo</span></button>
   <button id="export" class="btn main" disabled>Exportar</button>
 </header>
 
@@ -245,7 +256,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
     <button class="btn main" id="addVideo2">Elegir videos</button>
   </div>
   <div id="frame" hidden>
-    <div id="stage"></div>
+    <div id="stage"><canvas id="fx" aria-hidden="true" hidden></canvas></div>
     <div class="axis" id="axisX" hidden></div><div class="axis" id="axisY" hidden></div>
     <div id="box" hidden><i><svg viewBox="0 0 24 24"><path d="M9 20h11V9M20 20 5 5M4 13V4h9"/></svg></i></div>
   </div>
@@ -271,6 +282,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
   <button id="addVideo"><svg viewBox="0 0 24 24"><rect x="2.500" y="6" width="13" height="12" rx="3"/><path d="m15.500 10.500 4.600-2.600a1 1 0 0 1 1.400.9v6.400a1 1 0 0 1-1.400.9l-4.600-2.600"/></svg>Video</button>
   <button id="addImage"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.500"/><circle cx="8.500" cy="9.300" r="1.700"/><path d="m3.500 17 4.700-4.400a1.500 1.500 0 0 1 2 0l3.300 3 2-1.800a1.500 1.500 0 0 1 2 0L21 17"/></svg>Imagen</button>
   <button id="addText"><svg viewBox="0 0 24 24"><path d="M5 7.500V5h14v2.500M12 5v14M9 19h6"/></svg>Texto</button>
+  <button id="addFx"><svg viewBox="0 0 24 24"><path d="M10 4.500l1.700 4.800 4.800 1.700-4.800 1.700L10 17.500l-1.700-4.800L3.500 11l4.800-1.700zM18 14.500l.9 2.400 2.400.9-2.400.9-.9 2.400-.9-2.400-2.400-.9 2.400-.9z"/></svg>Efectos</button>
   <button id="addMusic"><svg viewBox="0 0 24 24"><path d="M9 17.500V6.200a1 1 0 0 1 .8-1l9-1.900a1 1 0 0 1 1.200 1v11.200"/><circle cx="6.300" cy="17.500" r="2.700"/><circle cx="17.300" cy="15.500" r="2.700"/></svg>Música</button>
   <button id="addFrom" aria-label="Extraer el audio de un video"><svg viewBox="0 0 24 24"><path d="M3 10v4M7 6.500v11M11 9v6M15 4v8M19 9.500V12M15.500 17.500l2.500 2.500 2.500-2.500M18 20v-5"/></svg>Extraer audio</button>
 </nav>
@@ -283,6 +295,13 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area
   <input type="file" id="fMusic" tabindex="-1" accept="audio/*,.mp3,.m4a,.wav,.aac,.aiff,.flac,.ogg" multiple aria-label="Elegir música">
   <input type="file" id="fFrom" tabindex="-1" accept="video/*" multiple aria-label="Elegir video para extraer audio">
 </div>
+
+<dialog id="ask" class="glass" aria-labelledby="askT">
+  <h2 id="askT">¿Borrar todo?</h2>
+  <p>Se quitan los clips, imágenes, textos, efectos y sonidos para empezar de cero. No se puede deshacer.</p>
+  <p>Tus archivos originales no se borran.</p>
+  <div class="end"><button type="button" class="btn soft" id="askNo">Cancelar</button><button type="button" class="btn sure" id="askYes">Borrar todo</button></div>
+</dialog>
 
 <dialog id="exp" class="glass" aria-labelledby="expT">
   <h2 id="expT">Exportar video</h2>
@@ -315,7 +334,7 @@ const $ = id => document.getElementById(id);
 const FONTS = [['Inter',800],['Poppins',700],['Montserrat',800],['Oswald',600],['Bebas Neue',400],['Anton',400],['Archivo Black',400],['Righteous',400],['Bangers',400],['Luckiest Guy',400],['Playfair Display',700],['Abril Fatface',400],['Lobster',400],['Pacifico',400],['Dancing Script',700],['Satisfy',400],['Caveat',700],['Permanent Marker',400],['Special Elite',400],['Orbitron',700],['Press Start 2P',400]];
 const COLORS = ['#ffffff','#000000','#ffd60a','#ff453a','#ff375f','#0a84ff','#30d158'];
 const SPEEDS = [.1,.25,.5,1,2,4], SLOW = .001, FAST = 100;
-const ROWS = {text:30, image:34, video:58, audio:42};
+const ROWS = {text:30, image:34, fx:30, video:58, audio:42};
 const MIN = .2, GAP = 9;
 const svg = (d, more = '') => `<svg viewBox="0 0 24 24" ${more}>${d}</svg>`;
 const PLAY = svg('<path d="M7.500 5.200v13.600a1.200 1.200 0 0 0 1.800 1l11-6.800a1.200 1.200 0 0 0 0-2l-11-6.800a1.200 1.200 0 0 0-1.800 1z"/>');
@@ -330,6 +349,8 @@ const ICON = {
   edit: svg('<path d="M4 20h16M6 16l.6-3.300L15.500 3.800a1.400 1.400 0 0 1 2 0l1 1a1.400 1.400 0 0 1 0 2L9.500 15.500z"/>'),
   font: svg('<path d="M3 18.500 8.500 5 14 18.500M5 14h7"/><circle cx="18" cy="15.300" r="3"/><path d="M21 12v6.500"/>'),
   style: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h6.500M12 12h8.500M12 16h6.500"/>'),
+  fx: svg('<path d="M10 4.500l1.700 4.800 4.800 1.700-4.800 1.700L10 17.500l-1.700-4.800L3.500 11l4.800-1.700zM18 14.500l.9 2.400 2.400.9-2.400.9-.9 2.400-.9-2.400-2.400-.9 2.400-.9z"/>'),
+  amt: svg('<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/>'),
   fit: svg('<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>'),
 };
 
@@ -350,9 +371,10 @@ const side = matchMedia('(orientation:landscape) and (min-width:760px),(orientat
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const of = kind => items.filter(i => i.kind === kind);
 const over = i => i.kind === 'text' || i.kind === 'image';
-const len = i => over(i) ? i.len : (i.out - i.in) / i.speed;
+const timed = i => over(i) || i.kind === 'fx';
+const len = i => timed(i) ? i.len : (i.out - i.in) / i.speed;
 const end = i => i.start + len(i);
-const total = () => items.reduce((m, i) => Math.max(m, end(i)), 0);
+const total = () => items.reduce((m, i) => i.kind === 'fx' ? m : Math.max(m, end(i)), 0);
 const videoAt = t => of('video').find(i => t >= i.start && t < end(i));
 const toMedia = (i, t) => i.in + (t - i.start) * i.speed;
 const X = t => pad + (t + origin) * pps;
@@ -419,7 +441,10 @@ async function addMedia(kind, file, fromVideo) {
 function attach(it, m) {
   m.addEventListener('seeked', () => {
     if (m.want != null) { const t = m.want; m.want = null; seek(m, t); }
-    else if (m === shown) glow(true);
+    else if (m === shown) {
+      glow(true); effects();
+      m.requestVideoFrameCallback?.(() => { if (m === shown && !playing) effects(); });
+    }
   });
   if (!media.has(it.id)) media.set(it.id, m);
   if (it.kind === 'audio') return own.set(it.id, m);
@@ -451,7 +476,7 @@ function cut(it) {
   if (it.kind === 'video' && !inside(it)) it = videoAt(time) || it;
   if (!inside(it)) return toast('Llevá la línea blanca al punto del corte');
   const b = {...it, id: crypto.randomUUID?.() || String(Math.random()), start: time};
-  if (over(it)) { b.len = end(it) - time; it.len = time - it.start; }
+  if (timed(it)) { b.len = end(it) - time; it.len = time - it.start; b.lead = (it.lead || 0) + it.len; }
   else it.out = b.in = toMedia(it, time);
   if (it.pic) {
     b.pic = document.createElement('canvas');
@@ -577,6 +602,8 @@ function remove(it) {
   nodes.get(it.id)?.remove(); nodes.delete(it.id);
   overs.get(it.id)?.remove(); overs.delete(it.id);
   if (sel === it) { sel = null; tab = null; }
+  // Los efectos solos no hacen nada: se van con lo último que quedaba.
+  if (!items.some(i => i.kind !== 'fx')) for (const i of items.splice(0)) { nodes.get(i.id)?.remove(); nodes.delete(i.id); if (sel === i) { sel = null; tab = null; } }
   layout();
   time = Math.min(time, total());
   refresh();
@@ -585,6 +612,233 @@ function remove(it) {
 function pick(it, t = null) {
   sel = it; tab = t;
   refresh();
+}
+
+/* Efectos: se calculan en la placa de video, con el mismo código en la vista previa y al exportar.
+   t son los segundos desde que empieza el efecto y k la intensidad; las medidas son relativas al alto. */
+const FX = {
+  blur: {n: 'Desenfoque', k: .5, soft: k => .003 + .045 * k * k, code: `return soft(p) + (rnd(int(p.x * R.x), int(p.y * R.y), 0) - .5) / 255.;`},
+  flash: {n: 'Destello', k: .7, live: true, peek: .1, code: `float b = beat() * k; return mix(min(at(p) * (1. + 2. * b), 1.), vec3(1), .85 * b);`},
+  shake: {n: 'Temblor', k: .5, live: true, peek: .3, code: `
+    vec3 s = vec3(0); float asp = R.x / R.y;
+    for (int i = 0; i < 8; i++) {
+      float u = t - float(i) / 7. * .022, a = wave(u * 8., 3) * .035 * k;
+      vec2 v = (p - .5) * vec2(asp, 1) * (1. - .12 * k);
+      v = mat2(cos(a), sin(a), -sin(a), cos(a)) * v + vec2(wave(u * 11., 1), wave(u * 11., 2)) * .045 * k;
+      s += at(v / vec2(asp, 1) + .5);
+    }
+    return s / 8.;`},
+  zoom: {n: 'Zoom', k: .5, live: true, peek: .1, code: `
+    float b = beat() * k; vec3 s = vec3(0);
+    for (int i = 0; i < 12; i++) s += at((p - .5) * (1. - .42 * b) * (1. - .09 * b * float(i) / 11.) + .5);
+    return s / 12.;`},
+  glitch: {n: 'Glitch', k: .5, live: true, peek: .3, code: `
+    int f = int(floor(t * 14.)); float on = step(.4, rnd(int(floor(t * 5.)), 1, 0)), a = k * (.2 + .8 * on); vec2 q = p;
+    for (int i = 0; i < 5; i++) if (abs(p.y - rnd(f, i, 1)) < .008 + .07 * rnd(f, i, 2) && rnd(f, i, 3) < .3 + .6 * on) q.x += (rnd(f, i, 4) - .5) * .4 * a;
+    int l = int(p.y * 90.); if (rnd(l, f, 5) > 1. - .07 * a) q.x += (rnd(l, f, 6) - .5) * .22 * a;
+    float c = k * (.005 + .028 * on * rnd(f, 9, 9));
+    vec3 o = vec3(at(q + vec2(c, 0)).r, at(q).g, at(q - vec2(c, 0)).b);
+    ivec2 g = ivec2(p * vec2(12, 22)); if (on > 0. && rnd(g.x + g.y * 31, f, 8) > 1. - .03 * k) o = min(o.brg * 1.3 + .06, 1.);
+    return o;`},
+  vhs: {n: 'VHS', k: .7, live: true, peek: 1.4, code: `
+    int f = int(floor(t * 24.)), l = int(p.y * 240.); float px = k / 640.; vec2 q = p;
+    q.x += (wave(p.y * 6. + t * 3., 1) * .0018 + (rnd(l, f, 1) - .5) * .0024) * k;
+    float y0 = 1.15 - fract(t * .17 + .3) * 1.3, band = exp(-pow((p.y - y0) / .03, 2.)) * k, foot = smoothstep(.97, .985, p.y) * k;
+    q.x += band * .06 * (rnd(l, f, 2) - .2) + foot * (.03 + .04 * rnd(l, f, 3));
+    float Y = 0., n = 0.; vec2 C = vec2(0);
+    for (int i = -2; i <= 2; i++) { float w = 3. - abs(float(i)); Y += luma(at(q + vec2(float(i) * px * .7, 0))) * w; n += w; }
+    for (int i = 0; i < 10; i++) { vec3 c = at(q + vec2((float(i) - 7.) * px * 2.4, 0)); C += c.rb - luma(c); }
+    Y /= n; C *= .108; vec3 o = vec3(Y + C.x, 0, Y + C.y); o.g = (Y - .2126 * o.r - .0722 * o.b) / .7152;
+    o = mix(o, o * .88 + vec3(.06, .04, .065), k) * (1. - .13 * k * (.5 + .5 * cos(p.y * 240. * 6.28318)));
+    o += (rnd(int(p.x * 460.), l, f) - .5) * .13 * k;
+    return o + band * .55 * step(.8, rnd(int(p.x * 70.), l, f)) + foot * .3 * (rnd(int(p.x * 200.), l, f) - .3);`},
+  grain: {n: 'Grano', k: .5, live: true, code: `
+    int f = int(floor(t * 24.)); vec3 c = at(p); vec2 g = p * R / max(1., R.y / 900.);
+    float n = speck(g, f) + .6 * speck(g * .53 + 71., f + 4000);
+    return c + n * k * .34 * (1. - .6 * abs(2. * luma(c) - 1.));`},
+  glow: {n: 'Brillo', k: .6, soft: () => .036, bright: true, code: `return 1. - (1. - at(p)) * (1. - min(soft(p) * 2.4 * k, 1.));`},
+  shade: {n: 'Viñeta', k: .6, code: `float r = length(p - .5) * 1.41421; return at(p) * (1. - .97 * k * smoothstep(.3, 1.05, r)) + (rnd(int(p.x * R.x), int(p.y * R.y), 0) - .5) / 255.;`},
+  mono: {n: 'Blanco y negro', k: 1, code: `vec3 c = at(p); float y = luma(c); return mix(c, vec3(mix(y, y * y * (3. - 2. * y), .4)), k);`},
+};
+const GLSL = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D T, B; uniform vec2 R, D; uniform float t, k, S, L, Q; out vec4 o_;
+vec3 at(vec2 p) { return textureLod(T, p, 0.).rgb; }
+float luma(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
+uint mash(uint v) { uint s = v * 747796405u + 2891336453u, w = ((s >> ((s >> 28u) + 4u)) ^ s) * 277803737u; return (w >> 22u) ^ w; }
+float rnd(int a, int b, int c) { return float(mash(uint(a) + mash(uint(b) + mash(uint(c)))) >> 8u) / 16777215.; }
+float wave(float x, int s) { float i = floor(x), f = x - i; f = f * f * (3. - 2. * f); return mix(rnd(int(i), s, 7), rnd(int(i) + 1, s, 7), f) * 2. - 1.; }
+float speck(vec2 g, int f) {
+  vec2 i = floor(g), u = g - i; ivec2 n = ivec2(i);
+  return mix(mix(rnd(n.x, n.y, f), rnd(n.x + 1, n.y, f), u.x), mix(rnd(n.x, n.y + 1, f), rnd(n.x + 1, n.y + 1, f), u.x), u.y) - .5;
+}
+// Dos golpes por segundo: suben rápido y bajan suave. No conviene más seguido, por quienes son sensibles a los destellos.
+float beat() { float x = fract(t * 2.) * .5; return smoothstep(0., .09, x) * exp(-9. * max(x - .09, 0.)); }
+// Agranda la versión desenfocada sin que se noten los cuadraditos.
+vec3 soft(vec2 p) {
+  vec2 z = vec2(textureSize(B, 0)), q = p * z - .5, f = fract(q), i = q - f, a = 1. - f;
+  vec2 w0 = a * a * a / 6., w1 = 2. / 3. - .5 * f * f * (2. - f), w3 = f * f * f / 6., w2 = 1. - w0 - w1 - w3, g0 = w0 + w1, g1 = w2 + w3;
+  vec2 h0 = (i + w1 / g0 - .5) / z, h1 = (i + w3 / g1 + 1.5) / z;
+  return (texture(B, h0).rgb * g0.x + texture(B, vec2(h1.x, h0.y)).rgb * g1.x) * g0.y + (texture(B, vec2(h0.x, h1.y)).rgb * g0.x + texture(B, h1).rgb * g1.x) * g1.y;
+}
+`;
+const STEPS = {
+  // Encaja el video en el cuadro; al achicarlo promedia, para que no titile.
+  copy: `vec2 q = (p - .5) * D + .5, s = S / R * D; if (any(greaterThan(abs(q - .5), vec2(.5)))) return vec3(0);
+    return S > 0. ? (at(q + s) + at(q - s) + at(q + vec2(s.x, -s.y)) + at(q + vec2(-s.x, s.y))) / 4. : at(q);`,
+  smear: `vec3 s = vec3(0); float n = 0.; int r = int(ceil(S * 3.));
+    for (int i = -r; i <= r; i++) { float x = float(i), w = exp(-.5 * x * x / (S * S)); vec3 c = textureLod(T, p + D * x, L).rgb; if (Q > 0.) c *= smoothstep(.45, .95, luma(c)); s += c * w; n += w; }
+    return s / n;`,
+  flip: `return at(vec2(p.x, 1. - p.y));`,
+  // Cuadro crudo del video (NV12); el color va alineado con la columna par.
+  raw: `float y = (at(p).r * 255. - 16.) / 219.; vec2 c = (textureLod(B, p + vec2(.5 / R.x, 0), 0.).rg * 255. - 128.) / 224.;
+    return y + vec3(1.5748 * c.y, -.1873 * c.x - .4681 * c.y, 1.8556 * c.x);`,
+};
+function makeLab(canvas) {
+  const gl = canvas.getContext('webgl2', {alpha: false, antialias: false, depth: false});
+  if (!gl) return null;
+  const T2 = gl.TEXTURE_2D, made = {}, slots = {};
+  const texture = () => {
+    const x = gl.createTexture();
+    gl.bindTexture(T2, x);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(T2, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(T2, k, gl.MIRRORED_REPEAT);
+    return x;
+  };
+  const slot = (k, w, h) => {
+    const s = slots[k] ??= {tex: texture(), to: gl.createFramebuffer()};
+    if (s.w !== w || s.h !== h) {
+      s.w = w; s.h = h;
+      gl.bindTexture(T2, s.tex);
+      gl.texImage2D(T2, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, s.to);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, T2, s.tex, 0);
+    }
+    return s;
+  };
+  const program = (k, code, whole) => {
+    if (made[k]) return made[k];
+    const id = gl.createProgram();
+    for (const [type, text] of [[gl.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }'], [gl.FRAGMENT_SHADER, whole ? code : `${GLSL}vec3 fx(vec2 p) { ${code} }\nvoid main() { o_ = vec4(clamp(fx(gl_FragCoord.xy / R), 0., 1.), 1); }`]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(id, s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error(k, gl.getShaderInfoLog(s));
+    }
+    gl.linkProgram(id); gl.useProgram(id);
+    gl.uniform1i(gl.getUniformLocation(id, 'T'), 0); gl.uniform1i(gl.getUniformLocation(id, 'B'), 1);
+    return made[k] = {id, at: Object.fromEntries([...'RDtkSLQ'].map(u => [u, gl.getUniformLocation(id, u)]))};
+  };
+  const run = (k, code, to, w, h, a, b, uni = {}, whole) => {
+    const p = program(k, code, whole);
+    gl.useProgram(p.id);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to); gl.viewport(0, 0, w, h);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(T2, b);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T2, a);
+    gl.uniform2f(p.at.R, w, h);
+    for (const u in uni) uni[u].length ? gl.uniform2fv(p.at[u], uni[u]) : gl.uniform1f(p.at[u], uni[u]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const smear = (a, W, H, sigma, bright) => {
+    const l = Math.max(0, Math.floor(Math.log2(sigma / 4))), w = Math.max(1, W >> l), h = Math.max(1, H >> l), S = Math.max(.3, sigma / 2 ** l), x = slot('x' + l, w, h), y = slot('y' + l, w, h);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T2, a);
+    if (l) { gl.generateMipmap(T2); gl.texParameteri(T2, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); }
+    run('smear', STEPS.smear, x.to, w, h, a, null, {D: [1 / w, 0], S, L: l, Q: bright ? 1 : 0});
+    if (l) gl.texParameteri(T2, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    run('smear', STEPS.smear, y.to, w, h, x.tex, null, {D: [0, 1 / h], S, L: 0, Q: 0});
+    return y.tex;
+  };
+  let from, chroma;
+  return {
+    canvas, lost: () => gl.isContextLost(),
+    // Deja listo un efecto para que no se trabe la primera vez que se usa.
+    warm(k) { for (const [n, code] of [[k, FX[k].code], ...['copy', 'flip', 'smear'].map(n => [n, STEPS[n]])]) program(n, code); },
+    // list: efectos a aplicar, en orden; when(e): segundo del efecto; exact: la imagen ya viene del tamaño del cuadro.
+    // code y px, al exportar: el cuadro se convierte en la misma placa y se entrega listo para codificar.
+    render(image, ratio, W, H, list, when, exact, code, px) {
+      if (!code && (canvas.width !== W || canvas.height !== H)) { canvas.width = W; canvas.height = H; }
+      from ??= texture();
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T2, from);
+      const q = W / H / ratio;
+      let a, z;
+      if (image.buffer) {
+        chroma ??= texture();
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.bindTexture(T2, chroma); gl.texImage2D(T2, 0, gl.RG8, W / 2, H / 2, 0, gl.RG, gl.UNSIGNED_BYTE, image, W * H);
+        gl.bindTexture(T2, from); gl.texImage2D(T2, 0, gl.R8, W, H, 0, gl.RED, gl.UNSIGNED_BYTE, image);
+        a = slot('a', W, H); z = slot('z', W, H);
+        run('raw', STEPS.raw, a.to, W, H, from, chroma);
+      } else {
+        gl.texImage2D(T2, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        a = slot('a', W, H); z = slot('z', W, H);
+        run('copy', STEPS.copy, a.to, W, H, from, null, {D: [Math.max(1, q), Math.max(1, 1 / q)], S: exact ? 0 : .25});
+      }
+      for (const e of list) {
+        const f = FX[e.fx], b = f.soft ? smear(a.tex, W, H, H * f.soft(e.k), f.bright) : null;
+        run(e.fx, f.code, z.to, W, H, a.tex, b, {t: when(e), k: e.k});
+        [a, z] = [z, a];
+      }
+      if (code) {
+        const w = Math.ceil(W / 4), h = H * 1.5;
+        run('code', code, slot('p', w, h).to, w, h, a.tex, null, {}, true);
+        gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        return !gl.isContextLost() && !gl.getError();
+      }
+      run('flip', STEPS.flip, null, W, H, a.tex, null);
+      return !gl.isContextLost();
+    },
+  };
+}
+// Efectos que tocan en el instante t. Se aplican al video; los textos y las imágenes quedan nítidos encima.
+const active = t => items.filter(i => i.kind === 'fx' && i.fx && t >= i.start && t < end(i) - 1e-6);
+let bench = null, tiny = null, tuning = null, demo = null;
+function effects() {
+  const list = shown ? active(Math.min(time, total() - .002)) : [];
+  if (!list.length) { $('fx').hidden = true; return; }
+  if (shown.readyState < 2 || !stage.clientWidth) return;
+  if (!bench || bench.lost()) { const c = $('fx').cloneNode(); $('fx').replaceWith(c); bench = makeLab(c); if (!bench) return; }
+  if (tuning && (playing || tuning.time !== time)) tuning = null;
+  const r = Math.min(2, devicePixelRatio || 1), W = Math.round(stage.clientWidth * r), H = Math.round(stage.clientHeight * r);
+  if (bench.render(shown, shown.videoWidth / shown.videoHeight, W, H, list, e => tuning?.it === e ? FX[e.fx].peek || 0 : time - e.start + (e.lead || 0))) $('fx').hidden = false;
+}
+function addEffect() {
+  const v = videoAt(startHere()) || of('video')[0];
+  if (!v) return toast('Primero agregá un video');
+  if (!bench && !(bench = makeLab($('fx')))) return toast('Este navegador no puede mostrar efectos');
+  const last = of('video').at(-1), start = videoAt(startHere()) ? startHere() : 0;
+  if (!start) time = 0;
+  const it = {id: crypto.randomUUID?.() || String(Math.random()), kind: 'fx', name: 'Efecto', fx: null, k: .5, start, len: Math.max(MIN, Math.min(3, end(last) - start))};
+  items.push(it);
+  pick(it, 'fx');
+}
+function setEffect(it, fx) {
+  Object.assign(it, {fx, k: FX[fx].k, name: FX[fx].n});
+  pause();
+  refresh();
+  rehearse(it);
+}
+// Los que se mueven se muestran andando y la línea vuelve al comienzo; los quietos ya se ven en la imagen.
+function rehearse(it) {
+  tuning = null;
+  if (!FX[it.fx].live) return goTo(clamp(time, it.start, Math.max(it.start, end(it) - .05)));
+  pause(); goTo(it.start);
+  demo = {from: it.start, to: Math.min(end(it), it.start + 3)};
+  play();
+}
+// Muestras de cada efecto sobre el video que se está editando.
+async function samples() {
+  const me = samples.id = {}, v = videoAt(time) || of('video')[0], c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = 160; c.height = 120;
+  const near = v?.thumbs?.[clamp(Math.floor(toMedia(v, clamp(time, v.start, end(v))) / v.dur * v.shots), 0, v.thumbs.length - 1)], image = near || (shown?.readyState >= 2 ? shown : null);
+  if (image) { const w = image.width || image.videoWidth, h = image.height || image.videoHeight, s = Math.max(160 / w, 120 / h); g.drawImage(image, (160 - w * s) / 2, (120 - h * s) / 2, w * s, h * s); }
+  tiny = tiny && !tiny.lost() ? tiny : makeLab(document.createElement('canvas'));
+  for (const b of panel.querySelectorAll('[data-fx]')) {
+    await new Promise(requestAnimationFrame);
+    if (samples.id !== me || !b.isConnected || !tiny) return;
+    const f = FX[b.dataset.fx];
+    tiny.render(c, 4 / 3, 160, 120, [{fx: b.dataset.fx, k: Math.min(1, f.k * 1.25)}], () => f.peek || 0, true);
+    b.firstChild.getContext('2d').drawImage(tiny.canvas, 0, 0);
+    bench?.warm(b.dataset.fx);
+  }
 }
 
 /* Sonido de la vista previa: lo arma el mismo mezclador que la exportación y se programa con anticipación, así no se corta.
@@ -719,7 +973,7 @@ function play() {
 }
 function pause() {
   if (!playing) return;
-  playing = false;
+  playing = false; demo = null;
   for (const m of engines()) m.pause();
   if (band) { hush(band, 0); band = null; }
   $('play').innerHTML = PLAY; $('play').ariaLabel = 'Reproducir';
@@ -774,6 +1028,7 @@ function frame(now) {
     }
   }
   follow(dt);
+  if (demo && time >= demo.to) { const {from} = demo; pause(); return goTo(from); }
   if (time >= total()) { time = total(); return pause(); }
   tick(); sync();
   requestAnimationFrame(frame);
@@ -802,7 +1057,7 @@ function layout() {
   let t = 0;
   for (const v of of('video')) { v.start = t; t = end(v); }
   // Textos e imágenes: la pista de arriba es la que se ve adelante.
-  for (const kind of ['text', 'image']) {
+  for (const kind of ['text', 'image', 'fx']) {
     const all = of(kind);
     let most = 0;
     all.forEach((i, n) => {
@@ -851,7 +1106,7 @@ function draw() {
   origin = drag ? Math.max(0, -drag.it.start - (pad - 30) / pps) : 0;
   const lanes = k => of(k).reduce((m, i) => Math.max(m, i.lane + 1), 0), top = {};
   let y = GAP;
-  for (const k of ['text', 'image', 'video', 'audio']) { top[k] = y; y += (k === 'video' ? Math.min(1, of(k).length) : lanes(k)) * (ROWS[k] + GAP); }
+  for (const k of ['text', 'image', 'fx', 'video', 'audio']) { top[k] = y; y += (k === 'video' ? Math.min(1, of(k).length) : lanes(k)) * (ROWS[k] + GAP); }
   const all = total();
   tracks.style.width = 2 * pad + (all + origin) * pps + 'px';
   tracks.style.height = y + 'px';
@@ -863,13 +1118,14 @@ function draw() {
     n.style.height = ROWS[it.kind] + 'px';
     n.classList.toggle('sel', it === sel);
     n.classList.toggle('tiny', px < 44);
-    const name = it.kind === 'text' ? it.text.trim() || 'Texto' : it.kind === 'image' || it.speed === 1 ? it.name : times(it.speed) + 'x · ' + it.name;
+    const name = it.kind === 'text' ? it.text.trim() || 'Texto' : !it.speed || it.speed === 1 ? it.name : times(it.speed) + 'x · ' + it.name;
     n.querySelector('.name').textContent = name;
     n.ariaLabel = name;
   }
   const any = items.length > 0;
   $('hint').hidden = $('empty').hidden = any; $('frame').hidden = $('head').hidden = !any;
   $('play').disabled = $('export').disabled = $('fit').disabled = !any;
+  $('wipe').hidden = !any;
   if (!any) $('glow').classList.remove('on');
   sync(); strips();
 }
@@ -932,6 +1188,7 @@ function tick() {
   $('clock').lastChild.textContent = '/ ' + clock(total());
   for (const t of items) if (over(t)) overlay(t).hidden = time < t.start || time > end(t) - (time < total() ? 1e-6 : -1e-6);
   $('box').hidden = !sel || !over(sel) || playing || overlay(sel).hidden;
+  effects();
 }
 
 /* Textos e imágenes sobre el video */
@@ -972,7 +1229,7 @@ function fitStage() {
   const ratio = of('video')[0]?.ratio || 16 / 9, w = view.clientWidth - 24, h = view.clientHeight - 16;
   const sw = Math.max(0, Math.min(w, h * ratio));
   $('frame').style.width = sw + 'px'; $('frame').style.height = sw / ratio + 'px';
-  drawOverlays();
+  drawOverlays(); effects();
 }
 // Un dedo mueve; dos dedos agrandan y giran; la esquina cambia el tamaño.
 const fingers = new Map();
@@ -1024,6 +1281,9 @@ view.addEventListener('pointercancel', lift);
 view.addEventListener('dblclick', e => { if (sel?.kind === 'text' && e.target.closest('.over')) { tab = 'edit'; refresh(); $('txt').focus(); $('txt').select(); } });
 
 function refresh() {
+  // Si se cierra la lista sin elegir un efecto, no queda una barra vacía.
+  const blank = items.find(i => i.kind === 'fx' && !i.fx && (i !== sel || !side.matches && tab !== 'fx'));
+  if (blank) return remove(blank);
   if (!drag) layout();
   drawPanel(); draw(); ruler(); drawOverlays(); tick();
   if (!playing && !drag) still();
@@ -1034,6 +1294,7 @@ const ACTS = {
   video: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['split', 'Separar audio'], ['full', 'Restaurar']],
   audio: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['full', 'Restaurar']],
   text: [['edit', 'Editar'], ['font', 'Fuente'], ['style', 'Estilo'], ['cut', 'Dividir'], ['del', 'Eliminar']],
+  fx: [['fx', 'Efecto'], ['amt', 'Intensidad'], ['cut', 'Dividir'], ['del', 'Eliminar']],
   image: [['fit', 'Ajustar'], ['cut', 'Dividir'], ['del', 'Eliminar']],
 };
 const DO = {
@@ -1053,6 +1314,8 @@ const FACE = {
     <section data-tab="style">${field('size', 'Tamaño', 30, 400, 1)}<h3>Color</h3><div class="colors">${COLORS.map(c => `<button data-col="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}<label><input type="color" id="col" aria-label="Otro color"></label></div>
       ${seg('y', [['.15', 'Arriba'], ['.5', 'Centro'], ['.8', 'Abajo']])}</section>
     <section data-tab="font"><div class="fonts">${FONTS.map(([f, w], i) => `<button data-font="${i}" style="font-family:'${f}',sans-serif;font-weight:${w}${f === 'Press Start 2P' ? ';font-size:9px' : ''}">${f}</button>`).join('')}</div></section>`,
+  fx: () => `<section data-tab="amt">${field('amt', 'Intensidad', 5, 100, 1)}</section>
+    <section data-tab="fx"><div class="fxs">${Object.entries(FX).map(([k, f]) => `<button data-fx="${k}"><canvas width="160" height="120"></canvas>${f.n}</button>`).join('')}</div></section>`,
   image: () => `<section data-tab="fit">${field('scl', 'Tamaño', 3, 200, 1)}${field('rot', 'Giro', -180, 180, 1)}${field('alpha', 'Opacidad', 5, 100, 1)}
       ${seg('fit', [['mid', 'Centrar'], ['in', 'Ajustar'], ['fill', 'Llenar']])}</section>`,
 };
@@ -1078,6 +1341,9 @@ function drawPanel() {
     if ($('txt').value !== it.text) $('txt').value = it.text;
     $('col').value = it.color;
     pressed('font', v => +v === it.font); pressed('col', v => v === it.color); pressed('y', v => +v === it.y && it.x === .5);
+  } else if (kind === 'fx') {
+    set('amt', it.k * 100, Math.round(it.k * 100) + ' %'); $('amt').disabled = !it.fx;
+    pressed('fx', v => v === it.fx);
   } else if (kind === 'image') {
     set('scl', it.size * 100, Math.round(it.size * 100) + ' %');
     set('rot', it.rot, it.rot + '°');
@@ -1099,6 +1365,11 @@ function buildPanel() {
   const on = (id, f) => { $(id).oninput = e => { f(+e.target.value, e.target.value); refresh(); }; };
   $('shut').onclick = () => side.matches ? pick(null) : (tab = null, refresh());
   if (it.kind === 'text') { on('txt', (_, v) => it.text = v); on('size', v => it.size = v); on('col', (_, v) => it.color = v); }
+  else if (it.kind === 'fx') {
+    on('amt', v => { pause(); it.k = v / 100; if (time < it.start || time >= end(it)) goTo(it.start); tuning = {it, time}; });
+    $('amt').onchange = () => rehearse(it);
+    samples();
+  }
   else if (it.kind === 'image') { on('scl', v => it.size = v / 100); on('rot', v => it.rot = square(v)); on('alpha', v => it.alpha = v / 100); }
   else {
     on('vol', v => { it.vol = v / 100; tune(media.get(it.id), it); });
@@ -1116,6 +1387,7 @@ panel.addEventListener('click', e => {
   const d = e.target.closest('button')?.dataset, it = sel;
   if (!d || !it) return;
   if (d.act) return act(d.act, it);
+  if (d.fx) return setEffect(it, d.fx);
   if (d.s) return setSpeed(it, +d.s);
   if (d.step) { const s = it.speed, up = +d.step > 0, z = up ? s + 1e-9 : s - 1e-9, by = z < .01 ? .001 : z < .1 ? .01 : z < 1 ? .05 : z < 10 ? .1 : 1; return setSpeed(it, Math.round((s + by * d.step) / by) * by); }
   if (d.font) it.font = +d.font;
@@ -1160,13 +1432,13 @@ function startDrag(e, it, mode) {
     const want = (d.x - from.x + scroll.scrollLeft - from.s + d.virt) / pps;
     let lo = -Infinity, hi = Infinity;
     if (mode === 'move') lo = -from.start;
-    else if (over(it)) { if (mode === 'l') { lo = -from.start; hi = from.len - min; } else lo = min - from.len; }
+    else if (timed(it)) { if (mode === 'l') { lo = -from.start; hi = from.len - min; } else lo = min - from.len; }
     else if (mode === 'l') { lo = Math.max(-from.in / it.speed, it.kind === 'audio' ? -from.start : -Infinity); hi = from.len - min; }
     else { lo = min - from.len; hi = (it.dur - from.out) / it.speed; }
     const v = clamp(want, lo, Math.max(lo, hi));
     d.stuck = v !== want;
     if (mode !== 'r') it.start = from.start + v;
-    if (over(it)) { if (mode !== 'move') it.len = from.len + (mode === 'l' ? -v : v); }
+    if (timed(it)) { if (mode !== 'move') it.len = from.len + (mode === 'l' ? -v : v); }
     else if (mode === 'l') it.in = Math.max(0, from.in + v * it.speed);
     else if (mode === 'r') it.out = Math.min(it.dur, from.out + v * it.speed);
     if (it.kind === 'video') {
@@ -1286,12 +1558,24 @@ choose('addVideo', 'fVideo'); choose('addVideo2', 'fVideo'); choose('addImage', 
 const ios = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
 $('tip').hidden = !ios;
 $('addText').onclick = addTextItem;
+$('addFx').onclick = addEffect;
+// Empezar de cero: siempre pide confirmar.
+$('wipe').onclick = () => { pause(); $('ask').classList.remove('keys'); $('ask').showModal(); $('askNo').focus(); };
+$('ask').onkeydown = e => { if (e.key === 'Tab') $('ask').classList.add('keys'); };
+$('askNo').onclick = () => $('ask').close();
+$('askYes').onclick = () => {
+  $('ask').close();
+  while (items.length) remove(items[0]);
+  sel = tab = null; time = 0;
+  refresh();
+  toast('Listo, empezás de cero');
+};
 $('play').innerHTML = PLAY;
 $('play').onclick = () => playing ? pause() : play();
 const take = (id, add) => $(id).onchange = async e => { const f = [...e.target.files]; e.target.value = ''; for (const x of f) await add(x); };
 take('fVideo', f => addMedia('video', f)); take('fImage', addImage); take('fMusic', f => addMedia('audio', f)); take('fFrom', f => addMedia('audio', f, true));
 
-const typing = e => e.target.matches?.('textarea,input[type=text]') || $('exp').open;
+const typing = e => e.target.matches?.('textarea,input[type=text]') || $('exp').open || $('ask').open;
 addEventListener('keydown', e => {
   if (typing(e)) return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) playing ? pause() : play(); }
@@ -1299,7 +1583,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && sel) pick(null);
 });
 addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e)) e.preventDefault(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else effects(); });
 addEventListener('dragover', e => { e.preventDefault(); if (!$('exp').open) view.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) view.classList.remove('drop'); });
 addEventListener('drop', async e => {
@@ -1377,7 +1661,7 @@ async function openExport() {
   try {
     if (!self.VideoEncoder || !self.AudioEncoder) throw new Error(/iPhone|iPad|Mac/.test(navigator.userAgent) ? 'Este navegador no puede exportar: actualizá a iOS 26, iPadOS 26 o macOS 26.' : 'Este navegador no puede exportar: probá con Chrome o Edge.');
     MB ??= await import(LIB);
-    for (const it of items) if (!over(it)) await readSource(it);
+    for (const it of items) if (!timed(it)) await readSource(it);
     if (openExport.id !== me) return;
     // Un clip lentísimo tiene menos de un cuadro por segundo propio: igual se exporta a 30.
     const real = Math.max(0, ...of('video').map(v => v.src.fps * v.speed)), top = real < 23.5 ? 30 : Math.min(240, real);
@@ -1538,13 +1822,9 @@ function turn(from, to, w, h, W, H, angle) {
   for (let y = 0, o = 0; y < H; y++) for (let x = 0, i = zero + y * down; x < W; x++, i += across) to[o++] = from[i];
 }
 // Pasa el lienzo a NV12 en la placa gráfica; devuelve null si no se puede.
-function converter(canvas, px, W, H) {
-  const w = Math.ceil(W / 4), h = H * 1.5, gl = new OffscreenCanvas(w, h).getContext('webgl2', {antialias: false, alpha: true, premultipliedAlpha: false});
-  if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < Math.max(W, H, h)) return null;
-  const prog = gl.createProgram();
-  for (const [type, code] of [
-    [gl.VERTEX_SHADER, `void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`],
-    [gl.FRAGMENT_SHADER, `precision highp float; precision highp int; uniform highp sampler2D t; out vec4 o;
+// Pasa la imagen a NV12, de a cuatro bytes por píxel.
+const PACK = (W, H) => `#version 300 es
+precision highp float; precision highp int; uniform highp sampler2D t; out vec4 o;
       const ivec2 S = ivec2(${W}, ${H});
       vec3 at(int x, int y) { return texelFetch(t, clamp(ivec2(x, y), ivec2(0), S - 1), 0).rgb; }
       float Y(int x, int y) { return 16. / 255. + dot(at(x, y), vec3(.18259, .61423, .06201)); }
@@ -1555,9 +1835,17 @@ function converter(canvas, px, W, H) {
       void main() {
         ivec2 p = ivec2(gl_FragCoord.xy); int x = p.x * 4, y = (p.y - S.y) * 2;
         o = p.y < S.y ? vec4(Y(x, p.y), Y(x + 1, p.y), Y(x + 2, p.y), Y(x + 3, p.y)) : vec4(C(x, y), C(x + 2, y));
-      }`]]) {
+      }`;
+function converter(canvas, px, W, H) {
+  const w = Math.ceil(W / 4), h = H * 1.5, gl = new OffscreenCanvas(w, h).getContext('webgl2', {antialias: false, alpha: true, premultipliedAlpha: false});
+  if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < Math.max(W, H, h)) return null;
+  const prog = gl.createProgram();
+  for (const [type, code] of [
+    [gl.VERTEX_SHADER, `#version 300 es
+void main() { gl_Position = vec4(vec2(gl_VertexID == 1 ? 3 : -1, gl_VertexID == 2 ? 3 : -1), 0, 1); }`],
+    [gl.FRAGMENT_SHADER, PACK(W, H)]]) {
     const sh = gl.createShader(type);
-    gl.shaderSource(sh, '#version 300 es\n' + code); gl.compileShader(sh); gl.attachShader(prog, sh);
+    gl.shaderSource(sh, code); gl.compileShader(sh); gl.attachShader(prog, sh);
   }
   gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(prog)); return null; }
@@ -1591,7 +1879,8 @@ function painter(W, H) {
   const px = new Uint8Array(W * H * 1.5), spare = new Uint8Array(px.length), size = W * H;
   const canvas = new OffscreenCanvas(W, H), g = canvas.getContext('2d', {alpha: false});
   g.imageSmoothingQuality = 'high';
-  let convert, was = '';
+  let convert, desk, was = '';
+  const wide = W % 4 ? new Uint8Array(Math.ceil(W / 4) * 4 * H * 1.5) : px;
   const exact = async (s, c) => {
     const w = s.rotation % 180 ? H : W, h = s.rotation % 180 ? W : H, m = s.colorSpace.matrix;
     if (!c.src.plain || s.codedWidth < w || s.displayWidth !== W || s.displayHeight !== H || (m && m !== 'bt709')) return false;
@@ -1611,10 +1900,16 @@ function painter(W, H) {
     if (s.colorSpace.fullRange) narrow(px, size);
     return true;
   };
-  const drawn = s => {
+  const treat = (image, list, at) => {
+    desk ??= makeLab(new OffscreenCanvas(1, 1));
+    if (!desk?.render(image, W / H, W, H, list, e => at - e.start + (e.lead || 0), true, PACK(W, H), wide)) throw new Error('Este navegador no pudo exportar los efectos. Probá con una resolución más baja.');
+    if (wide !== px) for (let y = 0, w = wide.length / H / 1.5; y < H * 1.5; y++) px.set(wide.subarray(y * w, y * w + W), y * W);
+  };
+  const drawn = (s, list, at) => {
     const k = Math.min(W / s.displayWidth, H / s.displayHeight), w = Math.round(s.displayWidth * k), h = Math.round(s.displayHeight * k);
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
     s.draw(g, Math.round((W - w) / 2), Math.round((H - h) / 2), w, h);
+    if (list.length) return treat(canvas, list, at);
     if (convert === undefined) convert = converter(canvas, px, W, H);
     if (convert?.()) return;
     convert = null;
@@ -1629,13 +1924,14 @@ function painter(W, H) {
       px[o] = CB(R / 8, G / 8, B / 8) + .5; px[o + 1] = CR(R / 8, G / 8, B / 8) + .5;
     }
   };
-  return async (s, clip, arts, timestamp, duration) => {
+  return async (s, clip, arts, list, timestamp, duration) => {
     // En cámara lenta el mismo cuadro sale muchas veces: se arma una sola.
-    const key = [s ? clip.id + s.timestamp : '', ...arts.map(a => a.it.id)].join();
+    const key = [s ? clip.id + s.timestamp : '', ...arts.map(a => a.it.id), ...list.map(e => e.id + (FX[e.fx].live ? timestamp : ''))].join();
     if (key !== was) {
       was = '';
       if (!s) { px.fill(16, 0, size); px.fill(128, size); }
-      else if (!await exact(s, clip)) drawn(s);
+      else if (!await exact(s, clip)) drawn(s, list, timestamp);
+      else if (list.length) treat(px, list, timestamp);
       for (const a of arts) stamp(px, W, H, a);
       was = key;
     }
@@ -1798,7 +2094,7 @@ async function render(o, me) {
     if (job !== me) { s?.close(); throw 'cancel'; }
     const t = n / fps;
     if (mixTo) await mixTo(t + 1);
-    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it) - 1e-6), t, 1 / fps);
+    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it) - 1e-6), active(t), t, 1 / fps);
     await vOut.add(f);
     f.close();
     n++;
