@@ -2,9 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d14">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Editor">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Editor de Video</title>
-<meta name="claude:search" content="Editor de video simple, estilo CapCut, para iPhone, iPad y computadora. Se cargan clips del equipo, se cambia su velocidad desde 0,001x hasta 100x, se recortan o estiran arrastrando los bordes, se superponen imágenes, se agrega música o el sonido de otro video y se ponen textos con distintas fuentes. Exporta en MP4 eligiendo resolución, cuadros por segundo y calidad. Interfaz oscura con paneles de vidrio translúcido al estilo iOS.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="fonts" media="print" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Anton&family=Archivo+Black&family=Bangers&family=Bebas+Neue&family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Inter:wght@400;500;600;800&family=Lobster&family=Luckiest+Guy&family=Montserrat:wght@800&family=Orbitron:wght@700&family=Oswald:wght@600&family=Pacifico&family=Permanent+Marker&family=Playfair+Display:wght@700&family=Poppins:wght@700&family=Press+Start+2P&family=Righteous&family=Satisfy&family=Special+Elite&display=swap">
@@ -212,6 +219,15 @@ progress::-moz-progress-bar{background:var(--blue)}
 }
 @media(prefers-reduced-motion:reduce){*,::backdrop{transition:none!important;animation:none!important}}
 @media(prefers-reduced-transparency:reduce){.glass,dialog.glass,#toast{background:#2c2d34;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* Instalada ocupa toda la pantalla: nada queda debajo de la hora, la cámara o la barra de inicio */
+html{background:#0b0d14}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#panel:not(.up){bottom:max(8px,env(safe-area-inset-bottom))}
+#toast{top:calc(10px + env(safe-area-inset-top))}
+@media(max-width:759px),(orientation:portrait){dialog{margin-bottom:max(8px,env(safe-area-inset-bottom))}}
+/* iOS descuenta la franja de la hora aunque la app la ocupe */
+@media(display-mode:standalone) and (pointer:coarse){html{height:100vh;overflow:hidden}body{position:absolute;inset:0 0 auto;height:100vh}}
 </style>
 </head>
 <body>
@@ -248,7 +264,7 @@ progress::-moz-progress-bar{background:var(--blue)}
   <canvas id="ruler"></canvas>
   <div id="scroll"><div id="tracks"></div></div>
   <div id="head" hidden></div>
-  <div id="hint"><p>Tus clips van a aparecer acá. Tocá uno para cambiar su velocidad o arrastrar sus bordes.</p><p class="tip" id="tip" hidden>Para cargarlos sin perder calidad, al elegirlos en Fotos tocá <b>Mostrar selección</b>, <b>Opciones</b> y en Formato dejá <b>Actual</b>. Alcanza con hacerlo una vez.</p></div>
+  <div id="hint"><p>Tus clips van a aparecer acá. Tocá uno para dividirlo, cambiar su velocidad o arrastrar sus bordes.</p><p class="tip" id="tip" hidden>Para cargarlos sin perder calidad, al elegirlos en Fotos tocá <b>Mostrar selección</b>, <b>Opciones</b> y en Formato dejá <b>Actual</b>. Alcanza con hacerlo una vez.</p></div>
 </section>
 
 <nav id="tools" class="dock glass" aria-label="Agregar">
@@ -308,6 +324,7 @@ const ICON = {
   back: svg('<path d="m14.500 5-7 7 7 7"/>'), close: svg('<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'), done: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
   speed: svg('<path d="M4.600 17.500a9 9 0 1 1 14.800 0"/><path d="m12 13.500 3.800-4.700"/><circle cx="12" cy="13.800" r="1.200"/>'),
   vol: svg('<path d="M4 9.800v4.400h3.200l4.300 3.600V6.200L7.200 9.800zM15 9.300a4 4 0 0 1 0 5.400M17.700 6.800a7.500 7.500 0 0 1 0 10.400"/>'),
+  cut: svg('<path d="M12 3.500v17M8.500 7H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2.500M15.500 7H18a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2.500"/>'),
   split: svg('<path d="M3 10v4M7 7v10M11 9.500v5M15 4v16M19 9v6"/>'), full: svg('<path d="M4 5v14M20 5v14M7.500 12h9M10 9.500 7.500 12l2.500 2.500M14 9.500l2.500 2.500-2.500 2.500"/>'),
   del: svg('<path d="M4 6.500h16M9.500 6.500V4.200h5v2.300M6 6.500l.9 12a1.500 1.500 0 0 0 1.500 1.400h7.200a1.500 1.500 0 0 0 1.500-1.400l.9-12M10 10.500v5.500M14 10.500v5.500"/>'),
   edit: svg('<path d="M4 20h16M6 16l.6-3.300L15.500 3.800a1.400 1.400 0 0 1 2 0l1 1a1.400 1.400 0 0 1 0 2L9.500 15.500z"/>'),
@@ -316,9 +333,10 @@ const ICON = {
   fit: svg('<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>'),
 };
 
-const items = [], media = new Map(), nodes = new Map(), overs = new Map();
+// reels: reproductores de cada video, hasta dos por archivo; own: el de cada sonido; media: cuál usa cada clip.
+const items = [], media = new Map(), reels = new Map(), own = new Map(), nodes = new Map(), overs = new Map();
 let sel = null, tab = null, time = 0, playing = false, pps = 60, origin = 0, pad = 0;
-let live = null, last = 0, stalled = 0, drag = null, built = '', swallow = false;
+let live = null, part = null, last = 0, stalled = 0, drag = null, built = '', swallow = false;
 
 const stage = $('stage'), view = $('view'), scroll = $('scroll'), tracks = $('tracks'), panel = $('panel');
 const touch = matchMedia('(pointer:coarse)').matches;
@@ -395,7 +413,7 @@ async function addMedia(kind, file, fromVideo) {
   pick(it);
   if (first) setZoom(clamp((scroll.clientWidth / 2 - 24) / total(), 14, 90));
   fitStage();
-  if (kind === 'video') filmstrip(it); else waveform(it, fromVideo);
+  if (kind === 'video') filmstrip(it); else { ready(it); waveform(it, fromVideo); }
 }
 
 function attach(it, m) {
@@ -403,18 +421,67 @@ function attach(it, m) {
     if (m.want != null) { const t = m.want; m.want = null; seek(m, t); }
     else if (m === shown) glow(true);
   });
-  media.set(it.id, m);
+  if (!media.has(it.id)) media.set(it.id, m);
+  if (it.kind === 'audio') return own.set(it.id, m);
+  if (reels.has(it.url)) reels.get(it.url).push(m); else reels.set(it.url, [m]);
   // El iPhone no muestra el primer cuadro hasta que se busca una posición.
-  if (it.kind === 'video') { stage.prepend(m); m.currentTime = .001; }
+  stage.prepend(m); m.currentTime = .001;
+}
+const engines = () => [...[...reels.values()].flat(), ...own.values()];
+const near = (a, b) => Math.abs(a - b) < .002;
+const follows = (a, b) => a !== b && a.kind === b.kind && a.url === b.url && near(b.start, end(a)) && near(b.in, a.out);
+// Las partes seguidas de un archivo comparten reproductor y pasan de corrido; si hay un salto, se turnan dos para que no se trabe.
+function wire() {
+  let p = null;
+  for (const v of of('video')) {
+    const r = reels.get(v.url), was = p?.url === v.url && media.get(p.id);
+    media.set(v.id, !was ? r[0] : follows(p, v) ? was : r.find(m => m !== was) || was);
+    p = v;
+  }
+  const sounds = of('audio').sort((a, b) => a.start - b.start);
+  for (const a of sounds) { const b = sounds.find(o => follows(o, a)); media.set(a.id, b ? media.get(b.id) : own.get(a.id)); }
+}
+
+/* Dividir: cada parte conserva el archivo entero, así después se puede volver a estirar */
+const inside = it => time > it.start + .04 && time < end(it) - .04;
+function cut(it) {
+  pause(); glide.id = null;
+  // Si la línea de tiempo venía deslizándose, vale lo que se ve en pantalla.
+  if (Math.abs(scroll.scrollLeft / pps - time) * pps > 1.5) time = clamp(scroll.scrollLeft / pps, 0, total());
+  if (it.kind === 'video' && !inside(it)) it = videoAt(time) || it;
+  if (!inside(it)) return toast('Llevá la línea blanca al punto del corte');
+  const b = {...it, id: crypto.randomUUID?.() || String(Math.random()), start: time};
+  if (over(it)) { b.len = end(it) - time; it.len = time - it.start; }
+  else it.out = b.in = toMedia(it, time);
+  if (it.pic) {
+    b.pic = document.createElement('canvas');
+    b.pic.width = it.pic.width; b.pic.height = it.pic.height;
+    b.pic.getContext('2d').drawImage(it.pic, 0, 0);
+  }
+  if (it.kind === 'audio') { const m = new Audio(); m.preload = 'auto'; m.src = it.url; attach(b, m); }
+  if (it.kind === 'video') spare(it);
+  items.splice(items.indexOf(it) + 1, 0, b);
+  if (over(b)) for (const i of items) if (over(i)) stage.append(overlay(i));
+  pick(b);
+}
+async function spare(it) {
+  const r = reels.get(it.url);
+  if (r.length > 1 || r.busy) return;
+  r.busy = true;
+  const m = await probe('video', it.url).catch(() => null);
+  r.busy = false;
+  if (!m || reels.get(it.url) !== r) return;
+  attach(it, m);
+  if (!playing && !drag) refresh();
 }
 
 const soon = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
 async function filmstrip(it) {
-  const v = await probe('video', it.url);
-  v.muted = true;
   it.shots = clamp(Math.ceil(it.dur * .75), 4, touch ? 14 : 20);
   it.thumbs = [];
-  for (let k = 0; k < it.shots && items.includes(it); k++) {
+  const v = await probe('video', it.url);
+  v.muted = true;
+  for (let k = 0; k < it.shots && items.some(i => i.url === it.url); k++) {
     await soon(new Promise(ok => { v.onseeked = ok; v.currentTime = Math.min((k + .5) * it.dur / it.shots, it.dur - .01); }), 2500);
     const c = document.createElement('canvas');
     c.height = 116; c.width = Math.max(8, Math.round(116 * it.ratio));
@@ -445,12 +512,13 @@ async function waveform(it, fromVideo) {
       const track = await new MB.Input({source: new MB.BlobSource(it.file), formats: MB.ALL_FORMATS}).getPrimaryAudioTrack();
       if (!track) throw 0;
       for await (const {buffer, timestamp} of new MB.AudioBufferSink(track).buffers()) {
-        if (!items.includes(it)) return;
+        if (!items.some(i => i.url === it.url)) return;
         put(buffer.getChannelData(0), buffer.sampleRate, timestamp);
       }
     }
-    it.top = peaks.reduce((a, b) => Math.max(a, b), .01);
-    it.peaks = peaks;
+    const top = peaks.reduce((a, b) => Math.max(a, b), .01);
+    // Si mientras tanto se dividió, va para todas las partes.
+    for (const i of of('audio')) if (i.url === it.url) { i.top = top; i.peaks = peaks; }
     strips();
   } catch {
     if (fromVideo) toast(`“${it.name}” parece no tener sonido`);
@@ -494,14 +562,17 @@ async function splitAudio(v) {
   items.push(it);
   v.vol = 0;
   pick(it);
+  ready(it);
   waveform(it, true);
 }
 
 function remove(it) {
   pause();
   items.splice(items.indexOf(it), 1);
-  const m = media.get(it.id);
-  if (m) { m.pause(); m.remove(); m.removeAttribute('src'); m.load(); media.delete(it.id); }
+  const idle = it.kind === 'audio' ? [own.get(it.id)] : it.kind === 'video' && !of('video').some(v => v.url === it.url) ? reels.get(it.url) : [];
+  for (const m of idle) { m.pause(); m.remove(); m.removeAttribute('src'); m.load(); }
+  if (it.kind === 'audio') own.delete(it.id); else if (idle.length) reels.delete(it.url);
+  media.delete(it.id);
   if (it.url && !items.some(i => i.url === it.url)) URL.revokeObjectURL(it.url);
   nodes.get(it.id)?.remove(); nodes.delete(it.id);
   overs.get(it.id)?.remove(); overs.delete(it.id);
@@ -514,6 +585,79 @@ function remove(it) {
 function pick(it, t = null) {
   sel = it; tab = t;
   refresh();
+}
+
+/* Sonido de la vista previa: lo arma el mismo mezclador que la exportación y se programa con anticipación, así no se corta.
+   Si el navegador no puede leer el archivo de esa forma, queda el reproductor común (plain). */
+let band = null, idle = 0, was = 0;
+const plain = a => a.raw || a.src && !a.src.audio;
+const cast = () => of('audio').filter(a => !a.raw && a.src?.audio && loud(a));
+const sheet = list => list.map(a => [a.id, a.start, a.in, a.out, a.speed, a.vol].join()).join('|');
+async function ready(it) {
+  try { MB ??= await import(LIB); await readSource(it); } catch { it.raw = true; }
+}
+// En qué momento del reloj de sonido tiene que salir el instante p del proyecto para coincidir con la imagen.
+const beat = p => Math.round((speaker.currentTime + p - time - (speaker.outputLatency || 0)) * speaker.sampleRate) / speaker.sampleRate;
+function cue(lead) {
+  const list = cast(), t0 = time + lead, b = {key: sheet(list), t0, base: null, upto: t0, off: 0, born: performance.now() + lead * 1000, hold: [], nodes: new Set(), gain: speaker.createGain()};
+  b.gain.connect(speaker.destination);
+  if (lead) enter(b);
+  if (band) hush(band, lead ? b.base : 0);
+  band = b;
+  if (!list.length) return;
+  b.mix = mixer(list, speaker.sampleRate, {add(buf) { b.hold.push([b.upto, buf]); b.upto += buf.duration; flush(b); }}, t0);
+  fill(b, list);
+}
+function enter(b) {
+  b.base = beat(b.t0);
+  const at = Math.max(b.base, speaker.currentTime);
+  b.gain.gain.setValueAtTime(0, at); b.gain.gain.linearRampToValueAtTime(1, at + .008);
+  b.born = Math.max(b.born, performance.now());
+  flush(b);
+}
+function flush(b) {
+  if (b.base == null || b.dead) return;
+  for (const [p, buf] of b.hold.splice(0)) {
+    const when = b.base + p - b.t0, skip = Math.max(0, speaker.currentTime + .005 - when);
+    if (skip >= buf.duration) continue;
+    const n = speaker.createBufferSource();
+    n.buffer = buf; n.connect(b.gain); n.start(when + skip, skip);
+    b.nodes.add(n); n.onended = () => b.nodes.delete(n);
+  }
+}
+function hush(b, when) {
+  b.dead = true; b.mix?.close(); b.hold = [];
+  when = Math.max(when, speaker.currentTime);
+  b.gain.gain.setValueAtTime(1, when); b.gain.gain.linearRampToValueAtTime(0, when + .012);
+  for (const n of b.nodes) n.stop(when + .02);
+  setTimeout(() => b.gain.disconnect(), (when - speaker.currentTime) * 1000 + 200);
+}
+async function fill(b, list) {
+  try {
+    while (!b.dead) {
+      const at = b.base == null ? b.t0 : b.t0 + speaker.currentTime - b.base, from = b.upto;
+      if (from > at + 1.5) { await new Promise(ok => setTimeout(ok, 80)); continue; }
+      await b.mix(from + .01);
+      if (b.upto === from) return;
+    }
+  } catch { if (!b.dead) for (const a of list) a.raw = true; }
+}
+function follow(dt) {
+  const moved = time !== was;
+  was = time; idle = moved ? 0 : idle + dt;
+  if (speaker?.state !== 'running' || !of('audio').length) return;
+  const b = band, key = sheet(cast()), now = performance.now();
+  if (!b || b.base == null && key !== b.key) return cue(0);
+  // El sonido espera a que la imagen arranque, y también si se frena.
+  if (b.base == null) return moved ? enter(b) : undefined;
+  if (idle > .25) return cue(0);
+  if (key !== b.key) {
+    if (key !== b.want) { b.want = key; b.since = now; } else if (now - b.since > 150) cue(.3);
+    return;
+  }
+  if (now < b.born) return;
+  b.off += (b.t0 + speaker.currentTime - b.base - time + (speaker.outputLatency || 0) - b.off) * .12;
+  if (now - b.born > 700 && Math.abs(b.off) > .08) cue(.3);
 }
 
 /* Reproducción: el video activo marca el tiempo y el audio lo sigue */
@@ -538,7 +682,7 @@ function tune(m, it) {
 }
 function show(it) {
   shown = it ? media.get(it.id) : null;
-  for (const v of of('video')) media.get(v.id).classList.toggle('on', v === it);
+  for (const m of [...reels.values()].flat()) m.classList.toggle('on', m === shown);
 }
 function still() {
   const it = videoAt(time) || of('video').find(i => Math.abs(time - end(i)) < 1e-6);
@@ -564,8 +708,11 @@ function play() {
   glide.id = null;
   if (navigator.audioSession) navigator.audioSession.type = 'playback';
   // Safari exige que cada video o audio arranque una vez desde un toque.
-  for (const m of media.values()) if (!m.ready) { m.ready = true; m.play()?.catch(() => {}); m.pause(); }
+  const common = new Set(of('audio').filter(plain).map(a => own.get(a.id)));
+  for (const m of engines()) if (!m.ready && (m.tagName === 'VIDEO' || common.has(m))) { m.ready = true; m.play()?.catch(() => {}); m.pause(); }
+  if (of('audio').length) speaker ??= new AudioContext();
   speaker?.resume();
+  band = null; idle = 0; was = time;
   playing = true; live = null; stalled = 0; last = performance.now();
   $('play').innerHTML = PAUSE; $('play').ariaLabel = 'Pausar';
   frame(last);
@@ -573,7 +720,8 @@ function play() {
 function pause() {
   if (!playing) return;
   playing = false;
-  for (const m of media.values()) m.pause();
+  for (const m of engines()) m.pause();
+  if (band) { hush(band, 0); band = null; }
   $('play').innerHTML = PLAY; $('play').ariaLabel = 'Reproducir';
   still(); tick(); sync();
 }
@@ -584,7 +732,12 @@ function frame(now) {
   const c = videoAt(time), v = c && media.get(c.id);
   let waiting = false;
   if (c) {
-    if (v !== live) { live?.pause(); live = v; show(c); seek(v, toMedia(c, time)); }
+    if (v !== live || c !== part) {
+      const flows = v === live && !stepped(c.speed) && Math.abs(v.currentTime - toMedia(c, time)) < .07 + .05 * c.speed;
+      if (v !== live) live?.pause();
+      live = v; part = c; show(c);
+      if (!flows) seek(v, toMedia(c, time));
+    }
     tune(v, c);
     if (stepped(c.speed)) {
       if (!v.paused) v.pause();
@@ -599,7 +752,7 @@ function frame(now) {
       time = clamp(c.start + (v.currentTime - c.in) / c.speed, c.start, end(c));
     }
     const next = videoAt(end(c));
-    if (next && end(c) - time < 1) { const n = media.get(next.id); if (n.paused) seek(n, next.in); }
+    if (next && end(c) - time < 1) { const n = media.get(next.id); if (n !== v && n.paused) seek(n, next.in); }
     glow();
   } else {
     if (live) { live.pause(); live = null; }
@@ -607,13 +760,20 @@ function frame(now) {
     time += dt;
   }
   stalled = waiting ? stalled + dt : 0;
-  for (const a of of('audio')) {
-    const m = media.get(a.id), t = toMedia(a, time);
+  const turn = new Map();
+  for (const a of of('audio').filter(plain)) { const m = media.get(a.id), now = time >= a.start && time < end(a) && stalled <= .25 && loud(a); if (now || !turn.has(m)) turn.set(m, now && a); }
+  for (const [m, a] of turn) {
+    if (!a) { if (!m.paused) m.pause(); continue; }
+    const t = toMedia(a, time);
     tune(m, a);
-    if (time < a.start || time >= end(a) || stalled > .25 || !loud(a)) { if (!m.paused) m.pause(); }
-    else if (m.paused) { if (Math.abs(m.currentTime - t) > .03) seek(m, t); m.play().catch(() => {}); }
-    else if (!m.seeking && Math.abs(m.currentTime - t) > .2 * Math.max(1, a.speed)) seek(m, t);
+    if (m.paused) { if (Math.abs(m.currentTime - t) > .03) seek(m, t); m.play().catch(() => {}); }
+    else if (!m.seeking && last - (m.at || 0) > 1500 && Math.abs(m.currentTime - t) > .2 * Math.max(1, a.speed)) {
+      // Cada salto tarda y corta el sonido: se apunta un poco más adelante y no se insiste.
+      m.lag = clamp((m.lag || 0) + (t - m.currentTime) / a.speed, 0, 1); m.at = last;
+      seek(m, t + m.lag * a.speed);
+    }
   }
+  follow(dt);
   if (time >= total()) { time = total(); return pause(); }
   tick(); sync();
   requestAnimationFrame(frame);
@@ -661,6 +821,7 @@ function layout() {
   }
   const used = Object.keys(ends).map(Number);
   for (const i of sounds) i.lane = used.indexOf(i.lane);
+  wire();
 }
 function node(it) {
   let n = nodes.get(it.id);
@@ -769,7 +930,7 @@ function ruler() {
 function tick() {
   $('clock').firstChild.textContent = clock(time);
   $('clock').lastChild.textContent = '/ ' + clock(total());
-  for (const t of items) if (over(t)) overlay(t).hidden = time < t.start || time > end(t);
+  for (const t of items) if (over(t)) overlay(t).hidden = time < t.start || time > end(t) - (time < total() ? 1e-6 : -1e-6);
   $('box').hidden = !sel || !over(sel) || playing || overlay(sel).hidden;
 }
 
@@ -870,14 +1031,14 @@ function refresh() {
 
 /* Panel: hoja inferior en el iPhone, inspector al costado en iPad y computadora */
 const ACTS = {
-  video: [['speed', 'Velocidad'], ['vol', 'Volumen'], ['split', 'Separar audio'], ['del', 'Eliminar'], ['full', 'Restaurar']],
-  audio: [['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['full', 'Restaurar']],
-  text: [['edit', 'Editar'], ['font', 'Fuente'], ['style', 'Estilo'], ['del', 'Eliminar']],
-  image: [['fit', 'Ajustar'], ['del', 'Eliminar']],
+  video: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['split', 'Separar audio'], ['full', 'Restaurar']],
+  audio: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['full', 'Restaurar']],
+  text: [['edit', 'Editar'], ['font', 'Fuente'], ['style', 'Estilo'], ['cut', 'Dividir'], ['del', 'Eliminar']],
+  image: [['fit', 'Ajustar'], ['cut', 'Dividir'], ['del', 'Eliminar']],
 };
 const DO = {
   full: it => { it.in = 0; it.out = it.dur; live = null; refresh(); },
-  split: splitAudio, del: remove,
+  cut, split: splitAudio, del: remove,
 };
 const act = (k, it) => DO[k] ? DO[k](it) : (tab = tab === k ? null : k, refresh());
 const field = (id, name, min, max, step) => `<h3><label for="${id}">${name}</label><output id="${id}O"></output></h3><input type="range" id="${id}" min="${min}" max="${max}" step="${step}">`;
@@ -933,8 +1094,8 @@ function buildPanel() {
   const it = sel, m = it.kind === 'video' || it.kind === 'audio';
   $('acts').innerHTML = `<button class="back" aria-label="Volver">${ICON.back}</button>` + ACTS[it.kind].map(([k, n]) => `<button data-act="${k}"${k === 'del' ? ' class="bad"' : ''}>${ICON[k]}${n}</button>`).join('');
   $('acts').scrollLeft = 0;
-  panel.innerHTML = `<div class="top"><div><h2 id="ttl"></h2><p class="sub" id="sub"></p></div><button class="round btn bad wide" data-act="del" aria-label="Eliminar">${ICON.del}</button><button class="round btn soft" id="shut" aria-label="Listo">${ICON.done}</button></div>
-    <div class="body">${FACE[m ? 'media' : it.kind]()}<div class="wide">${m ? '<button class="btn soft" id="full" data-act="full">Restaurar duración completa</button>' : ''}${it.kind === 'video' ? '<button class="btn soft" data-act="split">Separar audio</button>' : ''}</div></div>`;
+  panel.innerHTML = `<div class="top"><div><h2 id="ttl"></h2><p class="sub" id="sub"></p></div><button class="round btn soft wide" data-act="cut" aria-label="Dividir" title="Dividir">${ICON.cut}</button><button class="round btn bad wide" data-act="del" aria-label="Eliminar">${ICON.del}</button><button class="round btn soft" id="shut" aria-label="Listo">${ICON.done}</button></div>
+    <div class="body">${FACE[m ? 'media' : it.kind]()}<div class="wide"><button class="btn soft" data-act="cut">Dividir en la línea blanca</button>${m ? '<button class="btn soft" id="full" data-act="full">Restaurar duración completa</button>' : ''}${it.kind === 'video' ? '<button class="btn soft" data-act="split">Separar audio</button>' : ''}</div></div>`;
   const on = (id, f) => { $(id).oninput = e => { f(+e.target.value, e.target.value); refresh(); }; };
   $('shut').onclick = () => side.matches ? pick(null) : (tab = null, refresh());
   if (it.kind === 'text') { on('txt', (_, v) => it.text = v); on('size', v => it.size = v); on('col', (_, v) => it.color = v); }
@@ -1122,7 +1283,8 @@ const choose = (btn, id) => $(btn).onclick = () => {
 };
 choose('addVideo', 'fVideo'); choose('addVideo2', 'fVideo'); choose('addImage', 'fImage'); choose('addMusic', 'fMusic'); choose('addFrom', 'fFrom');
 // Fotos convierte los videos HEVC al entregarlos, salvo que se elija el formato actual.
-$('tip').hidden = !(/iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const ios = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+$('tip').hidden = !ios;
 $('addText').onclick = addTextItem;
 $('play').innerHTML = PLAY;
 $('play').onclick = () => playing ? pause() : play();
@@ -1161,6 +1323,7 @@ const fpsName = f => num(f, 2).replace(/,?0+$/, '');
 const step = id => { for (const s of ['expWait', 'expForm', 'expRun', 'expDone']) $(s).hidden = s !== id; };
 
 async function readSource(it) {
+  it.src ??= items.find(i => i.src && i.kind === it.kind && i.url === it.url)?.src;
   if (it.src) return;
   const input = new MB.Input({source: new MB.BlobSource(it.file), formats: MB.ALL_FORMATS});
   const src = {audio: await input.getPrimaryAudioTrack()};
@@ -1541,7 +1704,8 @@ function voice(it, rate) {
     };
   }
   let pos = 0;
-  if (it.speed === 1) return async n => { src.drop(base + pos); await ready(base + pos + n); pos += n; return src.view(base + pos - n, n); };
+  const close = () => { bufs.return?.()?.catch?.(() => {}); };
+  if (it.speed === 1) return Object.assign(async n => { src.drop(base + pos); await ready(base + pos + n); pos += n; return src.view(base + pos - n, n); }, {close});
   // Cambia la velocidad sin cambiar el tono, como hace el reproductor (WSOLA).
   const H = Math.round(rate * .02), D = Math.round(rate * .01), out = new Queue();
   // El centro de cada fragmento cae justo donde corresponde, así el sonido no se corre de la imagen.
@@ -1571,26 +1735,38 @@ function voice(it, rate) {
     prev = q; k++;
     src.drop(Math.min(prev + H, spot(k) - D) - 9);
   };
-  return async n => { out.drop(pos); while (out.end < pos + n) await grain(); pos += n; return out.view(pos - n, n); };
+  return Object.assign(async n => { out.drop(pos); while (out.end < pos + n) await grain(); pos += n; return out.view(pos - n, n); }, {close});
 }
-function mixer(list, rate, target) {
+function mixer(list, rate, target, start = 0) {
   const all = Math.round(total() * rate);
-  const voices = list.map(it => ({read: voice(it, rate), vol: it.vol, from: Math.round(it.start * rate), to: Math.round(end(it) * rate)}));
-  let done = 0;
-  return async t => {
+  const runs = [];
+  for (const it of [...list].sort((a, b) => a.start - b.start)) {
+    const run = runs.find(r => r.at(-1).speed === it.speed && follows(r.at(-1), it));
+    if (run) run.push(it); else runs.push([it]);
+  }
+  const voices = runs.filter(run => end(run.at(-1)) > start).flatMap(run => {
+    const a = run[0], late = Math.max(0, start - a.start), read = voice({...a, in: a.in + late * a.speed, out: run.at(-1).out}, rate);
+    let to = Math.round((a.start + late) * rate);
+    return run.map(it => ({read, vol: it.vol, from: to, to: to = Math.max(to, Math.round(end(it) * rate))}));
+  });
+  let done = Math.round(start * rate);
+  const mix = async t => {
     while (done < Math.min(all, t * rate)) {
-      const n = Math.min(rate >> 1, all - done), mix = [new Float32Array(n), new Float32Array(n)];
+      const n = Math.min(rate >> 1, all - done), sum = [new Float32Array(n), new Float32Array(n)];
       for (const v of voices) {
         const a = Math.max(done, v.from), b = Math.min(done + n, v.to);
         if (b <= a) continue;
-        (await v.read(b - a)).forEach((s, c) => { for (let i = 0; i < s.length; i++) mix[c][a - done + i] += s[i] * v.vol; });
+        (await v.read(b - a)).forEach((s, c) => { for (let i = 0; i < s.length; i++) sum[c][a - done + i] += s[i] * v.vol; });
       }
       const buf = new AudioBuffer({length: n, numberOfChannels: 2, sampleRate: rate});
-      mix.forEach((m, c) => { for (let i = 0; i < n; i++) m[i] = clamp(m[i], -1, 1); buf.copyToChannel(m, c); });
+      sum.forEach((m, c) => { for (let i = 0; i < n; i++) m[i] = clamp(m[i], -1, 1); buf.copyToChannel(m, c); });
       await target.add(buf);
       done += n;
     }
+    if (done >= all) mix.close();
   };
+  mix.close = () => { for (const v of voices) v.read.close(); };
+  return mix;
 }
 
 async function render(o, me) {
@@ -1622,7 +1798,7 @@ async function render(o, me) {
     if (job !== me) { s?.close(); throw 'cancel'; }
     const t = n / fps;
     if (mixTo) await mixTo(t + 1);
-    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it)), t, 1 / fps);
+    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it) - 1e-6), t, 1 / fps);
     await vOut.add(f);
     f.close();
     n++;
@@ -1675,6 +1851,10 @@ async function startExport() {
 }
 async function saveResult() {
   if (!saver) {
+    const file = new File([result.blob], result.filename, {type: result.blob.type || 'video/mp4'});
+    if (ios && navigator.canShare?.({files: [file]})) {
+      try { return await navigator.share({files: [file]}); } catch (e) { if (e.name === 'AbortError') return; }
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(result.blob); a.download = result.filename; a.click();
     return setTimeout(() => URL.revokeObjectURL(a.href), 60000);
