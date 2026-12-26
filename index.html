@@ -188,8 +188,10 @@ progress{-webkit-appearance:none;appearance:none;width:100%;height:8px;border:0;
 progress::-webkit-progress-bar{background:#78788066}
 progress::-webkit-progress-value{background:var(--blue);border-radius:4px}
 progress::-moz-progress-bar{background:var(--blue)}
-#toast{position:absolute;left:50%;top:10px;transform:translate(-50%,-80px);padding:12px 20px;border-radius:24px;font-weight:600;font-size:14px;width:max-content;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:transform .4s var(--ease),opacity .25s;z-index:20;background:linear-gradient(170deg,#5a5d6acc,#30323ce6)}
+#toast{position:absolute;left:50%;top:var(--aviso,10px);transform:translate(-50%,-150px);padding:12px 20px;border-radius:24px;font-weight:600;font-size:14px;width:max-content;max-width:calc(100vw - 32px);text-align:center;opacity:0;pointer-events:none;transition:transform .4s var(--ease),opacity .25s;z-index:20;background:linear-gradient(170deg,#5a5d6acc,#30323ce6)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.busy::before{content:'';display:inline-block;width:12px;height:12px;margin-right:9px;vertical-align:-1.5px;border-radius:50%;border:2px solid #ffffff4d;border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
 .slim{display:none}
 
 @media(max-width:600px){#zoom input{display:none}}
@@ -201,6 +203,7 @@ progress::-moz-progress-bar{background:var(--blue)}
 }
 /* iPad acostado y computadora: herramientas arriba y panel al costado */
 @media(min-width:760px) and (orientation:landscape){
+  #toast{--aviso:82px}
   body{grid-template:"head head" auto "view panel" minmax(0,1fr) "bar bar" auto "time time" 244px/minmax(0,1fr) auto}
   header{padding:12px 18px 8px 22px;min-height:78px}
   #tools{grid-area:1/1/2/-1;position:absolute;top:10px;left:50%;transform:translateX(-50%);margin:0;width:auto}
@@ -236,7 +239,7 @@ progress::-moz-progress-bar{background:var(--blue)}
 html{background:#0b0d14}
 body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #panel:not(.up){bottom:max(8px,env(safe-area-inset-bottom))}
-#toast{top:calc(10px + env(safe-area-inset-top))}
+#toast{top:calc(var(--aviso,10px) + env(safe-area-inset-top))}
 @media(max-width:759px),(orientation:portrait){dialog{margin-bottom:max(8px,env(safe-area-inset-bottom))}}
 /* iOS descuenta la franja de la hora aunque la app la ocupe */
 @media(display-mode:standalone) and (pointer:coarse){html{height:100vh;overflow:hidden}body{position:absolute;inset:0 0 auto;height:100vh}}
@@ -392,19 +395,40 @@ const clock = (s, d = 1) => {
 };
 const lasts = s => s < 60 ? String(+s.toFixed(s < 10 ? 2 : 1)).replace('.', ',') + ' s' : s < 3600 ? `${Math.floor(s / 60)} min ${Math.floor(s % 60)} s` : `${Math.floor(s / 3600)} h ${Math.floor(s % 3600 / 60)} min`;
 
-function toast(msg) {
+function toast(msg, stay) {
   $('toast').textContent = msg;
   $('toast').classList.add('on');
+  $('toast').classList.toggle('busy', !!stay);
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => $('toast').classList.remove('on'), 3400);
+  if (!stay) toast.t = setTimeout(hideToast, 3400);
 }
+const hideToast = () => $('toast').classList.remove('on', 'busy');
 
 /* Carga de archivos */
+function fresh(tag) {
+  const m = document.createElement(tag);
+  m.preload = 'auto'; m.playsInline = true;
+  m.setAttribute('playsinline', '');
+  return m;
+}
+// El iPhone y el iPad pueden negarse a abrir un video si no lo pide un toque (por ejemplo, con “Reproducir videos automáticamente” apagado).
+// Los reproductores creados durante un toque quedan habilitados para siempre: se guarda una reserva para los archivos que lleguen después.
+const stock = {video: [], audio: []};
+const supply = n => { for (const k in stock) while (stock[k].length < n) stock[k].push(fresh(k)); };
+addEventListener('click', () => supply(4), true);
+const player = tag => stock[tag].pop() || fresh(tag);
 function probe(tag, url) {
-  return new Promise((ok, fail) => {
-    const m = document.createElement(tag);
-    m.preload = 'auto'; m.playsInline = true;
-    m.setAttribute('playsinline', '');
+  return new Promise((yes, no) => {
+    const m = player(tag);
+    const wake = () => { if (!m.networkState) m.load(); };
+    // Si ni siquiera empezó a abrirlo, falta un toque.
+    const check = setTimeout(() => {
+      if (m.networkState) return;
+      toast('Tocá la pantalla para terminar de cargar', true);
+      for (const e of ['click', 'touchend']) addEventListener(e, wake, true);
+    }, 1200);
+    const end = f => v => { clearTimeout(check); for (const e of ['click', 'touchend']) removeEventListener(e, wake, true); f(v); };
+    const ok = end(yes), fail = end(no);
     m.onerror = fail;
     m.onloadedmetadata = () => {
       if (m.duration !== Infinity) return ok(m);
@@ -417,7 +441,22 @@ function probe(tag, url) {
   });
 }
 const startHere = () => time < total() - .05 ? time : 0;
-const cannot = name => toast(`Este navegador no puede abrir “${name}”`);
+const names = l => l.map(n => `“${n}”`).join(', ').replace(/, ([^,]*)$/, ' y $1');
+// Carga de a uno, avisando mientras tanto; cada función devuelve el nombre del archivo que no se pudo abrir.
+async function bring(files, add) {
+  const bad = [], n = files.length;
+  // Si carga enseguida, el aviso no llega a aparecer.
+  let k = 0;
+  const say = () => toast(n > 1 ? `Cargando ${k} de ${n}…` : 'Cargando…', true), slow = setTimeout(say, 300);
+  for (const f of files) {
+    k++;
+    if ($('toast').classList.contains('busy')) say();
+    try { const name = await add(f); if (name) bad.push(name); } catch (e) { console.error(e); bad.push(f.name); }
+  }
+  clearTimeout(slow);
+  if (bad.length) toast(`Este navegador no puede abrir ${names(bad)}`);
+  else if ($('toast').classList.contains('busy')) hideToast();
+}
 
 async function addMedia(kind, file, fromVideo) {
   const url = URL.createObjectURL(file);
@@ -427,7 +466,7 @@ async function addMedia(kind, file, fromVideo) {
     if (kind === 'video' && !m.videoWidth) throw 0;
   } catch {
     URL.revokeObjectURL(url);
-    return cannot(file.name);
+    return file.name;
   }
   const it = {id: crypto.randomUUID?.() || String(Math.random()), kind, name: file.name, file, url, dur: m.duration, in: 0, out: m.duration, speed: 1, vol: 1, start: kind === 'audio' ? startHere() : 0};
   if (kind === 'video') { it.w = m.videoWidth; it.h = m.videoHeight; it.ratio = it.w / it.h; }
@@ -488,7 +527,7 @@ function cut(it) {
     b.pic.width = it.pic.width; b.pic.height = it.pic.height;
     b.pic.getContext('2d').drawImage(it.pic, 0, 0);
   }
-  if (it.kind === 'audio') { const m = new Audio(); m.preload = 'auto'; m.src = it.url; attach(b, m); }
+  if (it.kind === 'audio') { const m = player('audio'); m.src = it.url; attach(b, m); }
   if (it.kind === 'video') spare(it);
   items.splice(items.indexOf(it) + 1, 0, b);
   if (over(b)) for (const i of items) if (over(i)) stage.append(overlay(i));
@@ -506,9 +545,14 @@ async function spare(it) {
 }
 
 const soon = (p, ms) => Promise.race([p, new Promise(ok => setTimeout(ok, ms))]);
-async function filmstrip(it) {
+// Las muestras se sacan de a un clip por vez, para no abrir demasiados videos juntos.
+function filmstrip(it) {
   it.shots = clamp(Math.ceil(it.dur * .75), 4, touch ? 14 : 20);
   it.thumbs = [];
+  filmstrip.line = (filmstrip.line || Promise.resolve()).then(() => sample(it)).catch(() => {});
+}
+async function sample(it) {
+  if (!items.some(i => i.url === it.url)) return;
   const v = await probe('video', it.url);
   v.muted = true;
   for (let k = 0; k < it.shots && items.some(i => i.url === it.url); k++) {
@@ -525,7 +569,9 @@ async function filmstrip(it) {
     it.thumbs.push(c);
     strips();
   }
+  v.onseeked = v.onerror = v.onloadedmetadata = v.ondurationchange = null;
   v.removeAttribute('src'); v.load();
+  stock.video.push(v);
 }
 
 /* Forma de onda: el pico de cada centésima de segundo */
@@ -567,7 +613,7 @@ function addTextItem() {
 async function addImage(file) {
   const url = URL.createObjectURL(file), img = new Image();
   try { img.src = url; await img.decode(); if (!img.naturalWidth) throw 0; }
-  catch { URL.revokeObjectURL(url); return cannot(file.name); }
+  catch { URL.revokeObjectURL(url); return file.name; }
   // Para la vista previa alcanza una copia chica; al exportar se vuelve a leer el original.
   const copy = max => {
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
@@ -1775,8 +1821,24 @@ eye?.addEventListener('resize', dodge); eye?.addEventListener('scroll', dodge);
 $('panel').addEventListener('focusin', dodge); $('panel').addEventListener('focusout', () => setTimeout(dodge));
 
 /* Botones, teclado y soltar archivos */
+// Entre que se cierra Fotos y llegan los archivos pueden pasar varios segundos, o más si están en iCloud: mientras tanto se avisa.
+let awaited = false;
+function arrived() {
+  awaited = false;
+  clearTimeout(arrived.a); clearTimeout(arrived.b);
+  if (arrived.on) { arrived.on = false; hideToast(); }
+}
+addEventListener('focus', () => {
+  // Sin userActivation el navegador es viejo y no avisa si se cerró sin elegir nada.
+  if (!awaited || !navigator.userActivation) return;
+  clearTimeout(arrived.a); clearTimeout(arrived.b);
+  arrived.a = setTimeout(() => { arrived.on = true; toast('Preparando lo que elegiste…', true); }, 400);
+  arrived.b = setTimeout(() => toast('Preparando lo que elegiste… Si está en iCloud puede tardar', true), 9000);
+});
 // El campo de archivo se pone debajo del botón: en iPhone y iPad el menú sale desde ahí.
 const choose = (btn, id) => $(btn).onclick = () => {
+  supply(30);
+  arrived(); awaited = true;
   const r = $(btn).getBoundingClientRect();
   Object.assign($(id).style, {left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px'});
   $(id).click();
@@ -1800,7 +1862,10 @@ $('askYes').onclick = () => {
 };
 $('play').innerHTML = PLAY;
 $('play').onclick = () => playing ? pause() : play();
-const take = (id, add) => $(id).onchange = async e => { const f = [...e.target.files]; e.target.value = ''; for (const x of f) await add(x); };
+const take = (id, add) => {
+  $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; arrived(); bring(f, add); };
+  $(id).oncancel = arrived;
+};
 take('fVideo', f => addMedia('video', f)); take('fImage', addImage); take('fMusic', f => addMedia('audio', f)); take('fFrom', f => addMedia('audio', f, true));
 
 const typing = e => e.target.matches?.('textarea,input[type=text]') || $('exp').open || $('ask').open;
@@ -1814,15 +1879,10 @@ addEventListener('keyup', e => { if (e.code === 'Space' && !typing(e)) e.prevent
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else effects(); });
 addEventListener('dragover', e => { e.preventDefault(); if (!$('exp').open) view.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) view.classList.remove('drop'); });
-addEventListener('drop', async e => {
+addEventListener('drop', e => {
   e.preventDefault(); view.classList.remove('drop');
   if ($('exp').open) return;
-  for (const f of [...e.dataTransfer.files]) {
-    if (f.type.startsWith('video/')) await addMedia('video', f);
-    else if (f.type.startsWith('audio/')) await addMedia('audio', f);
-    else if (f.type.startsWith('image/')) await addImage(f);
-    else toast(`“${f.name}” no es un video, un audio ni una imagen`);
-  }
+  bring([...e.dataTransfer.files], f => /^(video|audio)\//.test(f.type) ? addMedia(f.type.slice(0, 5), f) : f.type.startsWith('image/') ? addImage(f) : f.name);
 });
 /* Exportación: se releen los archivos originales y cada cuadro se codifica una sola vez */
 const LIB = 'https://cdn.jsdelivr.net/npm/mediabunny@1.66.6/dist/bundles/mediabunny.min.mjs';
