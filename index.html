@@ -155,6 +155,8 @@ textarea:focus{box-shadow:0 0 0 2.5px var(--blue)}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
 .fonts button{min-height:50px;font-size:18px;border-radius:16px;background:#7878803d;overflow:hidden;letter-spacing:0;padding:0 8px}
 .fonts button[aria-pressed=true]{background:var(--blue);box-shadow:inset 0 .6px .5px #ffffff80}
+.over.text canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:none;pointer-events:none}
+#paceBox{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 14px;margin-bottom:12px}#paceBox h3{display:contents}#paceBox input{order:1}#paceBox output{order:2}
 .fxs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:12px 8px}
 .fxs button{flex-direction:column;justify-content:flex-start;gap:5px;font-size:11px;line-height:1.15;font-weight:500;white-space:normal;color:var(--soft)}
 .fxs canvas{width:100%;aspect-ratio:4/3;border-radius:12px;background:#ffffff1a}
@@ -351,6 +353,7 @@ const ICON = {
   style: svg('<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 8h6.500M12 12h8.500M12 16h6.500"/>'),
   fx: svg('<path d="M10 4.500l1.700 4.800 4.800 1.700-4.800 1.700L10 17.500l-1.700-4.800L3.500 11l4.800-1.700zM18 14.500l.9 2.400 2.400.9-2.400.9-.9 2.400-.9-2.400-2.400-.9 2.400-.9z"/>'),
   amt: svg('<path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.700"/><circle cx="9" cy="16" r="2.700"/>'),
+  anim: svg('<path d="M11 5.500h10M16 5.500V19M3 8.500h5M5 12.500h6M3 16.500h7"/>'),
   fit: svg('<path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/>'),
 };
 
@@ -439,9 +442,11 @@ async function addMedia(kind, file, fromVideo) {
 }
 
 function attach(it, m) {
+  m.addEventListener('pause', () => m.halted = performance.now());
   m.addEventListener('seeked', () => {
-    if (m.want != null) { const t = m.want; m.want = null; seek(m, t); }
-    else if (m === shown) {
+    if (m.want != null) { const t = m.want; m.want = null; seek(m, t); if (m.seeking) return; }
+    recheck(m);
+    if (m === shown) {
       glow(true); effects();
       m.requestVideoFrameCallback?.(() => { if (m === shown && !playing) effects(); });
     }
@@ -476,7 +481,7 @@ function cut(it) {
   if (it.kind === 'video' && !inside(it)) it = videoAt(time) || it;
   if (!inside(it)) return toast('Llevá la línea blanca al punto del corte');
   const b = {...it, id: crypto.randomUUID?.() || String(Math.random()), start: time};
-  if (timed(it)) { b.len = end(it) - time; it.len = time - it.start; b.lead = (it.lead || 0) + it.len; }
+  if (timed(it)) { b.len = end(it) - time; it.len = time - it.start; b.lead = (it.lead || 0) + it.len; it.tail = (it.tail || 0) + b.len; it.kin = b.kin = it.kin || b.id; }
   else it.out = b.in = toMedia(it, time);
   if (it.pic) {
     b.pic = document.createElement('canvas');
@@ -918,8 +923,33 @@ function follow(dt) {
 const canVolume = (() => { const a = document.createElement('audio'); a.volume = .5; return a.volume === .5; })();
 let speaker = null, shown = null;
 function seek(m, t) {
+  m.goal = t; m.sure = false;
+  clearTimeout(m.again);
   if (m.seeking) { m.want = t; return; }
-  if (Math.abs(m.currentTime - t) > .001) m.currentTime = t;
+  // Un pedido anterior que quedó en espera ya no vale.
+  m.want = null;
+  if (Math.abs(m.currentTime - t) > .001) { m.currentTime = t; rescue(m, 3); }
+}
+// Safari a veces no termina de buscar si el video se acaba de pausar: arrancarlo un instante lo destraba.
+function rescue(m, tries) {
+  clearTimeout(m.late);
+  m.late = setTimeout(() => {
+    if (!m.seeking || !tries) return;
+    if (!playing || m !== live) m.muted = true;
+    m.play()?.catch(() => {});
+    setTimeout(() => { if (!playing || m !== live) { m.pause(); if (m.seeking) m.want = m.goal; else m.currentTime = m.goal; } }, 80);
+    rescue(m, tries - 1);
+  }, 900);
+}
+// Otras veces dice que llegó pero deja la imagen anterior: recién pausado, se le pide el mismo cuadro una vez más.
+function recheck(m) {
+  if (m.tagName !== 'VIDEO' || m.sure || m.goal == null || performance.now() - (m.halted ?? -1e9) > 2500) return;
+  m.again = setTimeout(() => {
+    if (playing || m.seeking || !m.paused) return;
+    m.sure = true;
+    m.currentTime = m.goal + .002;
+    rescue(m, 3);
+  }, 120);
 }
 function tune(m, it) {
   if (!stepped(it.speed) && m.playbackRate !== it.speed) m.playbackRate = it.speed;
@@ -1028,7 +1058,7 @@ function frame(now) {
     }
   }
   follow(dt);
-  if (demo && time >= demo.to) { const {from} = demo; pause(); return goTo(from); }
+  if (demo && time >= demo.to) { const {from} = demo; pause(); goTo(from); return refresh(); }
   if (time >= total()) { time = total(); return pause(); }
   tick(); sync();
   requestAnimationFrame(frame);
@@ -1188,7 +1218,190 @@ function tick() {
   $('clock').lastChild.textContent = '/ ' + clock(total());
   for (const t of items) if (over(t)) overlay(t).hidden = time < t.start || time > end(t) - (time < total() ? 1e-6 : -1e-6);
   $('box').hidden = !sel || !over(sel) || playing || overlay(sel).hidden;
-  effects();
+  effects(); moves();
+}
+
+/* Textos animados: el mismo dibujo sirve para la vista previa, las muestras y la exportación.
+   Las posiciones se miden desde el centro del texto, en píxeles del cuadro donde se dibuja. */
+const gauge = document.createElement('canvas').getContext('2d'), graphs = self.Intl?.Segmenter && new Intl.Segmenter('es', {granularity: 'grapheme'});
+let typed = 0;
+// Se mide de nuevo cuando la fuente llega. No alcanza con fonts.check: Safari a veces dice que ya está cuando todavía no.
+const asked = new Set();
+function fetchFont(spec, it) {
+  const key = it.font + it.text;
+  if (!document.fonts || asked.has(key)) return;
+  asked.add(key);
+  faces.then(() => document.fonts.load(spec, it.text)).then(() => { typed++; drawOverlays(); moves(); }, () => {});
+}
+function typeset(it, W, H) {
+  const px = it.size * Math.min(W, H) / 1080, [font, weight] = FONTS[it.font], spec = `${weight} ${px}px '${font}', sans-serif`;
+  const g = gauge;
+  fetchFont(spec, it);
+  g.font = spec;
+  const max = W * .94 - .4 * px, wide = s => g.measureText(s.trimEnd()).width, rows = [];
+  for (const para of it.text.split('\n')) {
+    let line = '';
+    for (const word of para.match(/[^\s-]+-*\s*|-+\s*|\s+/g) || []) {
+      if (wide(line + word) <= max) { line += word; continue; }
+      if (line) rows.push(line);
+      line = '';
+      for (const ch of word) { if (line && wide(line + ch) > max) { rows.push(line); line = ''; } line += ch; }
+    }
+    rows.push(line);
+  }
+  const lh = 1.15 * px, h = rows.length * lh, m = g.measureText('x'), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
+  const line = rows.map((r, i) => { const s = r.trimEnd(), w = wide(s); return {s, w, x: -w / 2, mid: -h / 2 + (i + .5) * lh, base: -h / 2 + i * lh + (lh - up - down) / 2 + up}; });
+  const T = {px, spec, lh, h, w: Math.max(...line.map(l => l.w)), line};
+  // Letras y palabras con su lugar exacto dentro del renglón.
+  const parts = split => line.flatMap(l => split(l.s).map(([s, i]) => { const w = wide(s); return {s, w, x: l.x + g.measureText(l.s.slice(0, i + s.length)).width - w, mid: l.mid, base: l.base}; }));
+  T.word = parts(s => [...s.matchAll(/\S+/g)].map(m => [m[0], m.index]));
+  T.char = parts(s => { let i = 0; return (graphs ? [...graphs.segment(s)].map(x => x.segment) : [...s]).map(c => [c, (i += c.length) - c.length]).filter(([c]) => c.trim()); });
+  return T;
+}
+const eased = x => 1 - (1 - x) ** 3, springy = x => 1 - Math.exp(-6 * x) * Math.cos(9 * x);
+const wobble = (u, s) => Math.sin(u * 6.283 + s * 12.9) * .6 + Math.sin(u * 10.7 + s * 78.2) * .4;
+const dice = n => { const v = Math.sin(n * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+// Entradas de a una parte por vez. Si el texto dura poco se apuran, para que siempre lleguen a leerse.
+function arrive(n, t, L, gap, dur, f) {
+  dur = Math.min(dur, .5 * L); gap = Math.min(gap, (.85 * L - dur) / Math.max(1, n - 1));
+  if (t >= (n - 1) * gap + dur) return null;
+  return Array.from({length: n}, (_, i) => { const x = (t - i * gap) / dur; return x < 0 ? 0 : x >= 1 ? null : f(x, i); });
+}
+/* now(t, L, v, T): cómo está cada parte a los t segundos de un texto que dura L, a velocidad v.
+   null: quieto en su lugar; 0: todavía no se ve. room: lo que se sale de su lugar, en alturas de letra. */
+const ANIMS = {
+  type: {n: 'Máquina de escribir', by: 'char', room: [.2, 0], now(t, L, v, T) {
+    const n = T.char.length, gap = Math.min(1 / 14 / v, .85 * L / n), k = Math.floor(t / gap) + 1;
+    return k > n ? null : Object.assign(T.char.map((_, i) => i < k ? null : 0), {bar: k - 1});
+  }},
+  words: {n: 'Palabra por palabra', by: 'word', room: [.3, .3], now: (t, L, v, T) => arrive(T.word.length, t, L, .28 / v, .3 / v, x => ({a: Math.min(1, x * 4), s: .55 + .45 * springy(x)}))},
+  hot: {n: 'Palabra resaltada', by: 'word', room: [.4, .2], now(t, L, v, T) {
+    // Las palabras largas llevan más tiempo que las cortas.
+    const w = T.word.map(u => u.s.length + 2), all = w.reduce((a, b) => a + b, 0);
+    let p = t * v / L * all, i = 0;
+    while (i < w.length && p >= w[i]) p -= w[i++];
+    const s = p * L / all, e = eased(Math.min(1, s / .14));
+    return T.word.map((_, j) => j === i ? {s: 1 + .06 * e, hot: true} : j === i - 1 && e < 1 ? {s: 1.06 - .06 * e} : null);
+  }},
+  bounce: {n: 'Rebote', by: 'char', room: [.3, .6], now: (t, L, v, T) => arrive(T.char.length, t, L, .045 / v, .75 / v, x => ({a: Math.min(1, x * 6), s: Math.max(0, springy(x)), y: -.45 * (1 - springy(x))}))},
+  fade: {n: 'Aparición suave', by: 'line', room: [0, .3], now: (t, L, v, T) => arrive(T.line.length, t, L, .18 / v, .9 / v, x => ({a: x * x * (3 - 2 * x), y: .3 * (1 - eased(x))}))},
+  slide: {n: 'Deslizar', by: 'line', room: [2.2, 0], now: (t, L, v, T) => arrive(T.line.length, t, L, .12 / v, .6 / v, x => ({a: Math.min(1, x * 2.5), x: -2.2 * (1 - x) ** 4}))},
+  shake: {n: 'Temblor', by: 'word', room: [.4, .4], now: (t, L, v, T) => T.word.map((_, i) => ({x: .05 * wobble(t * v * 4.3, i + 1), y: .06 * wobble(t * v * 5.1, i + 31), r: .06 * wobble(t * v * 3.7, i + 61)}))},
+  glitch: {n: 'Glitch', by: 'line', room: [.5, .1], now(t, L, v, T) {
+    const u = t * v, k = Math.floor(u * 15);
+    if (u % 1.3 > .5) return null;
+    const cuts = [0, ...[1, 2, 3].map(i => dice(k * 9 + i)).sort(), 1];
+    return Object.assign(T.line.map(() => null), {split: .03 + .09 * dice(k), bands: cuts.slice(1).map((b, i) => [cuts[i], b, dice(k * 5 + i) > .5 ? .7 * (dice(k * 3 + i) - .5) : 0])});
+  }},
+};
+const whole = it => (it.lead || 0) + it.len + (it.tail || 0);
+const moment = (it, T, t) => ANIMS[it.anim].now(Math.max(0, t) + (it.lead || 0), whole(it), it.pace || 1, T);
+// El amarillo de los subtítulos, salvo que el texto ya sea de un color parecido.
+const accent = c => { const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)); return r > 190 && g > 150 && b < 130 ? '#ff375f' : '#ffd60a'; };
+// La sombra borrosa es lo más lento de dibujar: se hace una vez por palabra y después se mueve con ella.
+function shadeOf(T, u) {
+  T.shades ??= new Map();
+  let c = T.shades.get(u);
+  if (c) return c;
+  const {px, lh, spec} = T, edge = T.edge = Math.ceil(.5 * px);
+  c = document.createElement('canvas');
+  c.width = Math.ceil(u.w) + 2 * edge; c.height = Math.ceil(lh) + 2 * edge;
+  const g = c.getContext('2d'), far = c.width + 4 * px;
+  g.font = spec; g.shadowColor = '#000a'; g.shadowBlur = .14 * px; g.shadowOffsetX = -far; g.shadowOffsetY = .04 * px;
+  g.fillText(u.s, edge + far, edge + lh / 2 + u.base - u.mid);
+  T.shades.set(u, c);
+  return c;
+}
+function drawText(g, it, T, now, cx, cy) {
+  const {px} = T, by = now ? ANIMS[it.anim].by : 'line', units = T[by], far = g.canvas.width + 4 * px, ready = T.quick || by !== 'char';
+  g.font = T.spec; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  const all = (dx, color, shade) => {
+    units.forEach((u, i) => {
+      const p = now?.[i];
+      if (p === 0 || !u.s) return;
+      const {a = 1, s = 1, x = 0, y = 0, r = 0, hot} = p || {};
+      if (a <= 0 || s <= 0) return;
+      g.save();
+      g.globalAlpha = shade ? a * a : a; g.fillStyle = color || (hot ? accent(it.color) : it.color);
+      // Primero todas las sombras (la letra queda fuera del cuadro) y después las letras, así ninguna sombra tapa a la de al lado.
+      const cast = shade && ready && shadeOf(T, u), away = shade && !cast ? far : 0;
+      if (away) { g.shadowColor = '#000a'; g.shadowBlur = .14 * px; g.shadowOffsetX = -far; g.shadowOffsetY = .04 * px; }
+      g.translate(cx + u.x + u.w / 2 + (x + dx) * px + away, cy + u.mid + y * px);
+      if (r) g.rotate(r);
+      if (s !== 1) g.scale(s, s);
+      if (cast) g.drawImage(cast, -u.w / 2 - T.edge, -T.lh / 2 - T.edge); else g.fillText(u.s, -u.w / 2, u.base - u.mid);
+      g.restore();
+    });
+  };
+  if (now?.bands) {
+    for (const [from, to, dx] of now.bands) {
+      const y0 = cy - T.h / 2 - .6 * px, h = T.h + 1.2 * px;
+      g.save();
+      g.beginPath(); g.rect(0, Math.round(y0 + from * h), g.canvas.width, Math.round(y0 + to * h) - Math.round(y0 + from * h)); g.clip();
+      all(dx, null, true); all(dx - now.split, '#00e5ff'); all(dx + now.split, '#ff2d6f'); all(dx);
+      g.restore();
+    }
+    return;
+  }
+  all(0, null, true); all(0);
+  if (now?.bar >= 0) { const u = units[now.bar]; g.fillStyle = it.color; g.fillRect(cx + u.x + u.w + .07 * px, cy + u.mid - .42 * px, .07 * px, .84 * px); }
+}
+const roomy = (it, T) => { const [x, y] = ANIMS[it.anim].room; return [T.w / 2 + (.6 + x) * T.px, T.h / 2 + (.6 + y) * T.px]; };
+// En pausa, el texto que se está editando se ve completo; al mover la línea blanca se ve como queda en ese instante.
+let pose = null;
+function moves() {
+  if (pose && (playing || pose.time !== time || sel !== pose.it)) pose = null;
+  const r = Math.min(2, devicePixelRatio || 1), W = stage.clientWidth * r, H = stage.clientHeight * r;
+  if (!W) return;
+  for (const it of items) {
+    const n = it.anim && it.kind === 'text' && overs.get(it.id);
+    if (!n || n.hidden || !n.lastChild?.getContext) continue;
+    const c = n.lastChild, form = [it.text, it.font, it.size, it.color, it.anim, W, H, typed].join('|');
+    if (n.form !== form) { n.form = form; n.set = typeset(it, W, H); n.set.quick = true; n.was = null; }
+    const T = n.set, now = pose?.it === it ? null : moment(it, T, time - it.start), key = JSON.stringify([now, now?.bar, now?.split, now?.bands]);
+    if (n.was === key) continue;
+    n.was = key;
+    const [x, y] = roomy(it, T), w = Math.ceil(x) * 2, h = Math.ceil(y) * 2, g = c.getContext('2d');
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; c.style.width = w / r + 'px'; c.style.height = h / r + 'px'; } else g.clearRect(0, 0, w, h);
+    drawText(g, it, T, now, w / 2, h / 2);
+  }
+}
+// Las partes de un texto dividido siguen la misma animación hasta que una cambia.
+function alone(it) {
+  if (it.kin) for (const i of items.filter(i => i.kin === it.kin)) Object.assign(i, {lead: 0, tail: 0, kin: null});
+}
+function setAnim(it, anim) {
+  it.anim = ANIMS[anim] ? anim : null; alone(it);
+  pause();
+  refresh();
+  if (it.anim) perform(it); else moves();
+}
+// Muestra el texto andando y vuelve al comienzo.
+function perform(it) {
+  pause(); goTo(it.start);
+  demo = {from: it.start, to: Math.min(end(it), it.start + 3)};
+  play();
+}
+// Muestras en movimiento, con la fuente del texto que se está editando.
+function reel() {
+  const me = reel.id = {}, tiles = [...panel.querySelectorAll('canvas[data-play]')], calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const demoText = {text: 'Así se\nmueve', size: 330, color: '#ffffff', len: 2.2, pace: 1};
+  let form = '', T, last = 0;
+  const step = now => {
+    if (reel.id !== me || !tiles[0].isConnected) return;
+    requestAnimationFrame(step);
+    if (playing || now - last < 30 || !tiles[0].offsetParent) return;
+    last = now;
+    demoText.font = sel?.font ?? 4;
+    const key = demoText.font + '|' + typed;
+    if (key !== form) { form = key; T = typeset(demoText, 160, 120); const k = Math.min(1, 132 / T.w, 96 / T.h); if (k < 1) T = typeset({...demoText, size: 330 * k}, 160, 120); T.quick = true; }
+    for (const c of tiles) {
+      const g = c.getContext('2d'), it = {...demoText, anim: c.dataset.play || null};
+      g.clearRect(0, 0, 160, 120);
+      drawText(g, it, T, it.anim && !calm ? moment(it, T, now / 1000 % 2.6) : null, 80, 60);
+    }
+  };
+  requestAnimationFrame(step);
 }
 
 /* Textos e imágenes sobre el video */
@@ -1210,7 +1423,12 @@ function drawOverlays() {
     const n = overlay(it);
     if (it.kind === 'text') {
       const [font, weight] = FONTS[it.font];
-      n.textContent = it.text;
+      if (it.anim) {
+        // Lo que se ve es el dibujo animado; el texto común queda invisible y marca el lugar para tocarlo.
+        const ghost = document.createElement('span'), c = n.lastChild?.getContext ? n.lastChild : document.createElement('canvas');
+        ghost.textContent = it.text; ghost.style.opacity = 0;
+        n.replaceChildren(ghost, c);
+      } else { n.textContent = it.text; n.form = null; }
       n.style.cssText = `left:${it.x * 100}%;top:${it.y * 100}%;color:${it.color};font:${weight} ${it.size * k}px '${font}',sans-serif;line-height:1.15`;
     } else {
       const w = it.size * W, h = w / it.ratio;
@@ -1285,6 +1503,7 @@ function refresh() {
   const blank = items.find(i => i.kind === 'fx' && !i.fx && (i !== sel || !side.matches && tab !== 'fx'));
   if (blank) return remove(blank);
   if (!drag) layout();
+  if (!playing && sel?.kind === 'text') pose = {it: sel, time};
   drawPanel(); draw(); ruler(); drawOverlays(); tick();
   if (!playing && !drag) still();
 }
@@ -1293,7 +1512,7 @@ function refresh() {
 const ACTS = {
   video: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['split', 'Separar audio'], ['full', 'Restaurar']],
   audio: [['cut', 'Dividir'], ['speed', 'Velocidad'], ['vol', 'Volumen'], ['del', 'Eliminar'], ['full', 'Restaurar']],
-  text: [['edit', 'Editar'], ['font', 'Fuente'], ['style', 'Estilo'], ['cut', 'Dividir'], ['del', 'Eliminar']],
+  text: [['edit', 'Editar'], ['font', 'Fuente'], ['style', 'Estilo'], ['anim', 'Animar'], ['cut', 'Dividir'], ['del', 'Eliminar']],
   fx: [['fx', 'Efecto'], ['amt', 'Intensidad'], ['cut', 'Dividir'], ['del', 'Eliminar']],
   image: [['fit', 'Ajustar'], ['cut', 'Dividir'], ['del', 'Eliminar']],
 };
@@ -1311,6 +1530,7 @@ const FACE = {
       ${seg('s', SPEEDS.map(s => [s, times(s) + 'x']))}<p class="note" id="pace"></p></section>
     <section data-tab="vol">${field('vol', 'Volumen', 0, 100, 1)}</section>`,
   text: () => `<section data-tab="edit"><textarea id="txt" aria-label="Contenido del texto"></textarea></section>
+    <section data-tab="anim"><h3 class="wide">Animación</h3><div id="paceBox">${field('pac', 'Velocidad', -2, 2, .1)}</div><div class="fxs">${[['', {n: 'Ninguna'}], ...Object.entries(ANIMS)].map(([k, a]) => `<button data-anim="${k}"><canvas width="160" height="120" data-play="${k}"></canvas>${a.n}</button>`).join('')}</div></section>
     <section data-tab="style">${field('size', 'Tamaño', 30, 400, 1)}<h3>Color</h3><div class="colors">${COLORS.map(c => `<button data-col="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}<label><input type="color" id="col" aria-label="Otro color"></label></div>
       ${seg('y', [['.15', 'Arriba'], ['.5', 'Centro'], ['.8', 'Abajo']])}</section>
     <section data-tab="font"><div class="fonts">${FONTS.map(([f, w], i) => `<button data-font="${i}" style="font-family:'${f}',sans-serif;font-weight:${w}${f === 'Press Start 2P' ? ';font-size:9px' : ''}">${f}</button>`).join('')}</div></section>`,
@@ -1340,6 +1560,8 @@ function drawPanel() {
     set('size', it.size, it.size);
     if ($('txt').value !== it.text) $('txt').value = it.text;
     $('col').value = it.color;
+    set('pac', Math.log2(it.pace || 1), times(+(it.pace || 1).toFixed(2)) + 'x'); $('pac').disabled = !it.anim;
+    pressed('anim', v => v === (it.anim || ''));
     pressed('font', v => +v === it.font); pressed('col', v => v === it.color); pressed('y', v => +v === it.y && it.x === .5);
   } else if (kind === 'fx') {
     set('amt', it.k * 100, Math.round(it.k * 100) + ' %'); $('amt').disabled = !it.fx;
@@ -1364,7 +1586,12 @@ function buildPanel() {
     <div class="body">${FACE[m ? 'media' : it.kind]()}<div class="wide"><button class="btn soft" data-act="cut">Dividir en la línea blanca</button>${m ? '<button class="btn soft" id="full" data-act="full">Restaurar duración completa</button>' : ''}${it.kind === 'video' ? '<button class="btn soft" data-act="split">Separar audio</button>' : ''}</div></div>`;
   const on = (id, f) => { $(id).oninput = e => { f(+e.target.value, e.target.value); refresh(); }; };
   $('shut').onclick = () => side.matches ? pick(null) : (tab = null, refresh());
-  if (it.kind === 'text') { on('txt', (_, v) => it.text = v); on('size', v => it.size = v); on('col', (_, v) => it.color = v); }
+  if (it.kind === 'text') {
+    on('pac', v => { pause(); it.pace = 2 ** v; });
+    $('pac').onchange = () => perform(it);
+    reel();
+    // Con otras palabras ya no es la continuación de la parte anterior: la animación arranca de nuevo.
+    on('txt', (_, v) => { it.text = v; alone(it); }); on('size', v => it.size = v); on('col', (_, v) => it.color = v); }
   else if (it.kind === 'fx') {
     on('amt', v => { pause(); it.k = v / 100; if (time < it.start || time >= end(it)) goTo(it.start); tuning = {it, time}; });
     $('amt').onchange = () => rehearse(it);
@@ -1388,6 +1615,7 @@ panel.addEventListener('click', e => {
   if (!d || !it) return;
   if (d.act) return act(d.act, it);
   if (d.fx) return setEffect(it, d.fx);
+  if (d.anim != null) return setAnim(it, d.anim);
   if (d.s) return setSpeed(it, +d.s);
   if (d.step) { const s = it.speed, up = +d.step > 0, z = up ? s + 1e-9 : s - 1e-9, by = z < .01 ? .001 : z < .1 ? .01 : z < 1 ? .05 : z < 10 ? .1 : 1; return setSpeed(it, Math.round((s + by * d.step) / by) * by); }
   if (d.font) it.font = +d.font;
@@ -1739,28 +1967,22 @@ function blobStore() {
 
 /* Texto dibujado igual que en la vista previa, a la resolución de salida */
 function textArt(it, W, H) {
-  const px = it.size * Math.min(W, H) / 1080, [font, weight] = FONTS[it.font], spec = `${weight} ${px}px '${font}', sans-serif`;
-  const g = new OffscreenCanvas(1, 1).getContext('2d');
-  g.font = spec;
-  const max = W * .94 - .4 * px, wide = s => g.measureText(s.trimEnd()).width, lines = [];
-  for (const para of it.text.split('\n')) {
-    let line = '';
-    for (const word of para.match(/[^\s-]+-*\s*|-+\s*|\s+/g) || []) {
-      if (wide(line + word) <= max) { line += word; continue; }
-      if (line) lines.push(line);
-      line = '';
-      for (const ch of word) { if (line && wide(line + ch) > max) { lines.push(line); line = ''; } line += ch; }
-    }
-    lines.push(line);
-  }
-  const lh = 1.15 * px, edge = Math.ceil(px * .6), cx = it.x * W, top = it.y * H - lines.length * lh / 2;
-  const w = Math.max(...lines.map(wide)) / 2 + edge;
-  return region(it, W, H, cx - w, top - edge, cx + w, top + lines.length * lh + edge, (g, x, y) => {
-    g.font = spec; g.fillStyle = it.color; g.textAlign = 'center';
+  const T = typeset(it, W, H), {px, lh} = T, edge = Math.ceil(px * .6), cx = it.x * W, top = it.y * H - T.h / 2, w = T.w / 2 + edge;
+  return region(it, W, H, cx - w, top - edge, cx + w, top + T.h + edge, (g, x, y) => {
+    g.font = T.spec; g.fillStyle = it.color; g.textAlign = 'center';
     g.shadowColor = '#000a'; g.shadowBlur = .14 * px; g.shadowOffsetY = .04 * px;
-    const m = g.measureText('x'), up = m.fontBoundingBoxAscent, down = m.fontBoundingBoxDescent;
-    lines.forEach((l, i) => g.fillText(l.trimEnd(), cx - x, top - y + i * lh + (lh - up - down) / 2 + up));
+    for (const l of T.line) g.fillText(l.s, cx - x, it.y * H - y + l.base);
   });
+}
+// Texto animado: at(t) da el dibujo de ese instante y lo reutiliza mientras no cambie; free() devuelve la memoria.
+function movingArt(it, W, H) {
+  const T = typeset(it, W, H), [w, h] = roomy(it, T), cx = it.x * W, cy = it.y * H;
+  let was, art = null;
+  return {it, free() { art = null; was = null; T.shades = null; }, at(t) {
+    const now = moment(it, T, t), key = it.id + JSON.stringify([now, now?.bar, now?.split, now?.bands]);
+    if (key !== was) { was = key; art = region(it, W, H, cx - w, cy - h, cx + w, cy + h, (g, x, y) => drawText(g, it, T, now, cx - x, cy - y), art); if (art) art.key = key; }
+    return art;
+  }};
 }
 async function imageArt(it, W, H) {
   const img = new Image();
@@ -1775,13 +1997,16 @@ async function imageArt(it, W, H) {
   });
 }
 // Dibuja solo el rectángulo que se ve dentro del cuadro, alineado a píxeles pares por el color del video.
-function region(it, W, H, x0, y0, x1, y1, paint) {
+let sheetOf = null;
+function region(it, W, H, x0, y0, x1, y1, paint, old) {
   x0 = Math.max(0, Math.floor(x0 / 2) * 2); y0 = Math.max(0, Math.floor(y0 / 2) * 2);
   const w = Math.min(W, Math.ceil(x1 / 2) * 2) - x0, h = Math.min(H, Math.ceil(y1 / 2) * 2) - y0;
   if (w <= 0 || h <= 0) return null;
-  const g = new OffscreenCanvas(w, h).getContext('2d', {willReadFrequently: true});
+  // Los animados comparten un solo lienzo, para no llenar la memoria del teléfono.
+  const g = old === undefined ? new OffscreenCanvas(w, h).getContext('2d', {willReadFrequently: true}) : sheetOf ??= new OffscreenCanvas(w, h).getContext('2d', {willReadFrequently: true});
+  if (g.canvas.width !== w || g.canvas.height !== h) { g.canvas.width = w; g.canvas.height = h; } else if (old !== undefined) g.clearRect(0, 0, w, h);
   paint(g, x0, y0);
-  return tint(g.getImageData(0, 0, w, h).data, w, h, x0, y0, it);
+  return tint(g.getImageData(0, 0, w, h).data, w, h, x0, y0, it, old);
 }
 
 /* Cuadros en NV12 (el formato nativo del video): lo que no se toca se copia sin convertir */
@@ -1789,8 +2014,8 @@ const LUMA = (r, g, b) => 16 + .18259 * r + .61423 * g + .06201 * b;
 const CB = (r, g, b) => 128 - .10064 * r - .33857 * g + .43922 * b;
 const CR = (r, g, b) => 128 + .43922 * r - .39894 * g - .04027 * b;
 // Prepara la mezcla de cada texto o imagen en enteros: cuánto queda del video y cuánto se suma encima.
-function tint(d, w, h, x, y, it) {
-  const n = w * h, keep = new Uint16Array(n), add = new Uint16Array(n), ck = new Uint16Array(n / 2), ca = new Uint16Array(n / 2), from = new Uint32Array(h).fill(w), to = new Uint32Array(h);
+function tint(d, w, h, x, y, it, old) {
+  const n = w * h, same = old?.w === w && old.h === h, keep = same ? old.keep : new Uint16Array(n), add = same ? old.add.fill(0) : new Uint16Array(n), ck = same ? old.ck : new Uint16Array(n / 2), ca = same ? old.ca : new Uint16Array(n / 2), from = new Uint32Array(h).fill(w), to = new Uint32Array(h);
   for (let r = 0, k = 0; r < h; r++) for (let c = 0; c < w; c++, k++) {
     const i = k * 4, a = d[i + 3] / 255;
     keep[k] = Math.round((1 - a) * 32768);
@@ -1926,7 +2151,7 @@ function painter(W, H) {
   };
   return async (s, clip, arts, list, timestamp, duration) => {
     // En cámara lenta el mismo cuadro sale muchas veces: se arma una sola.
-    const key = [s ? clip.id + s.timestamp : '', ...arts.map(a => a.it.id), ...list.map(e => e.id + (FX[e.fx].live ? timestamp : ''))].join();
+    const key = [s ? clip.id + s.timestamp : '', ...arts.map(a => a.key || a.it.id), ...list.map(e => e.id + (FX[e.fx].live ? timestamp : ''))].join();
     if (key !== was) {
       was = '';
       if (!s) { px.fill(16, 0, size); px.fill(128, size); }
@@ -2085,7 +2310,7 @@ async function render(o, me) {
   for (const t of of('text')) await document.fonts.load(`${FONTS[t.font][1]} 40px '${FONTS[t.font][0]}'`, t.text);
   const arts = [];
   for (const i of of('image')) arts.push(await imageArt(i, W, H));
-  for (const t of of('text')) arts.push(textArt(t, W, H));
+  for (const t of of('text')) arts.push(t.anim ? movingArt(t, W, H) : textArt(t, W, H));
   const paint = painter(W, H);
 
   const begun = performance.now(), pipe = new MessageChannel();
@@ -2094,7 +2319,8 @@ async function render(o, me) {
     if (job !== me) { s?.close(); throw 'cancel'; }
     const t = n / fps;
     if (mixTo) await mixTo(t + 1);
-    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it) - 1e-6), active(t), t, 1 / fps);
+    for (const a of arts) if (a?.free && t >= end(a.it)) a.free();
+    const f = await paint(s, clip, arts.filter(a => a && t >= a.it.start && t < end(a.it) - 1e-6).map(a => a.at ? a.at(t - a.it.start) : a).filter(Boolean), active(t), t, 1 / fps);
     await vOut.add(f);
     f.close();
     n++;
@@ -2180,8 +2406,7 @@ $('exp').addEventListener('cancel', e => { e.preventDefault(); if (!job) closeEx
 const sizes = new ResizeObserver(() => { fitStage(); if (items.length) setZoom(pps); });
 sizes.observe(view); sizes.observe(scroll);
 side.addEventListener('change', () => { tab = null; refresh(); });
-document.fonts?.addEventListener('loadingdone', () => drawOverlays());
-faces.then(() => drawOverlays());
+for (const f of [f => document.fonts?.addEventListener('loadingdone', f), f => faces.then(f)]) f(() => { typed++; drawOverlays(); moves(); });
 refresh();
 }
 </script>
